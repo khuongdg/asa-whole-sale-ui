@@ -19,7 +19,6 @@ import {
   ShipmentStatus,
 } from '../types';
 import {
-  calcItemDiscrepancy,
   calcShipmentTotals,
   formatCurrency,
   formatNumber,
@@ -155,7 +154,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
   const updateItemField = (
     id: string,
-    field: 'userCode' | 'quantity' | 'importPrice' | 'soldQty' | 'wasteQty',
+    field: 'userCode' | 'quantity' | 'importPrice' | 'wasteQty',
     value: string
   ) => {
     setItems((prev) =>
@@ -488,7 +487,6 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   </div>
                 ) : (
                   items.map((item) => {
-                    const diff = calcItemDiscrepancy(item);
                     const netQty = Math.max(
                       0,
                       (Number(item.quantity) || 0) -
@@ -602,16 +600,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                         </div>
 
                         <div className="mt-2.5 flex items-center justify-between rounded-lg bg-[#F8FAFC] px-2.5 py-1.5 text-[12px]">
-                          <span className="text-[#64748B]">
-                            Đã bán:{' '}
-                            <strong className="erp-numeric text-[#334155]">
-                              {formatNumber(item.soldQty)}
-                            </strong>{' '}
-                            · Lệch:{' '}
-                            <strong className="erp-numeric text-[#0F172A]">
-                              {diff === 0 ? '-' : formatNumber(diff)}
-                            </strong>
-                          </span>
+                          <span className="text-[#64748B]">Thành tiền</span>
                           <span className="erp-numeric font-bold text-[#0F172A]">
                             {formatCurrency(lineAmount)}
                           </span>
@@ -624,7 +613,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
               {/* Desktop Goods Table */}
               <div className="hidden overflow-x-auto rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
-                <table className="w-full min-w-[1140px] border-collapse text-left">
+                <table className="w-full min-w-[960px] border-collapse text-left">
                   <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                     <tr>
                       <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
@@ -641,12 +630,6 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       </th>
                       <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Giá nhập (₫)
-                      </th>
-                      <th className="w-24 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        SL đã bán
-                      </th>
-                      <th className="w-24 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-center">
-                        Chênh lệch
                       </th>
                       <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         SL rác hủy
@@ -665,7 +648,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                     {items.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={isReadOnly ? 9 : 10}
+                          colSpan={isReadOnly ? 7 : 8}
                           className="bg-[#F8FAFC]/50 py-10 text-center text-[#64748B]"
                         >
                           Chưa có hàng hóa nào.
@@ -673,7 +656,6 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       </tr>
                     ) : (
                       items.map((item, idx) => {
-                        const diff = calcItemDiscrepancy(item);
                         const netQty = Math.max(
                           0,
                           (Number(item.quantity) || 0) -
@@ -761,37 +743,6 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 type="number"
                                 min={0}
                                 readOnly={isReadOnly}
-                                data-grid-col="soldQty"
-                                data-grid-row={idx}
-                                onKeyDown={(e) =>
-                                  handleCellKeyDown(e, 'soldQty', idx)
-                                }
-                                value={item.soldQty}
-                                onChange={(e) =>
-                                  updateItemField(
-                                    item.id,
-                                    'soldQty',
-                                    e.target.value
-                                  )
-                                }
-                                className="erp-numeric h-7 w-full rounded-md border border-transparent bg-[#F8FAFC] px-2 text-right text-[13px] text-[#475569] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-transparent read-only:hover:border-transparent read-only:focus:border-transparent read-only:focus:ring-0"
-                              />
-                            </td>
-                            <td
-                              className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-center text-[13px] font-medium text-[#0F172A]"
-                              title="Chênh lệch = Số lượng - SL đã bán - SL rác hủy"
-                            >
-                              {diff === 0 ? (
-                                <span className="text-[#94A3B8]">-</span>
-                              ) : (
-                                formatNumber(diff)
-                              )}
-                            </td>
-                            <td className="border-r border-[#F1F5F9] p-1">
-                              <input
-                                type="number"
-                                min={0}
-                                readOnly={isReadOnly}
                                 data-grid-col="wasteQty"
                                 data-grid-row={idx}
                                 onKeyDown={(e) =>
@@ -832,7 +783,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                     <tfoot>
                       <tr className="border-t border-[#E2E8F0] bg-[#F8FAFC]">
                         <td
-                          colSpan={8}
+                          colSpan={6}
                           className="border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[11.5px] font-bold uppercase tracking-wider text-[#475569]"
                         >
                           TỔNG TIỀN HÀNG (SAU TRỪ RÁC HỦY)
