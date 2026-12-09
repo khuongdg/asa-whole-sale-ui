@@ -1,0 +1,415 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, PackageSearch, Search, X } from 'lucide-react';
+import { SalesOrderItem, Shipment } from '../types';
+import { formatDate, formatNumber } from '../utils/format';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
+
+interface AvailableLot {
+  lotKey: string;
+  shipmentId: string;
+  shipmentCode: string;
+  shipmentDate: string;
+  supplierName: string;
+  shipmentItemId: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  remainingQty: number | null;
+}
+
+interface ShipmentLotPickerModalProps {
+  isOpen: boolean;
+  shipments: Shipment[];
+  existingItemsInOrder: SalesOrderItem[];
+  onClose: () => void;
+  onConfirm: (selectedItems: SalesOrderItem[]) => void;
+}
+
+function getLotKey(shipmentId: string, shipmentItemId: string): string {
+  return `${shipmentId}__${shipmentItemId}`;
+}
+
+export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
+  isOpen,
+  shipments,
+  existingItemsInOrder,
+  onClose,
+  onConfirm,
+}) => {
+  const [search, setSearch] = useState('');
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useBodyScrollLock(isOpen);
+
+  const existingKeys = useMemo(
+    () => new Set(existingItemsInOrder.map((item) => getLotKey(item.shipmentId, item.shipmentItemId))),
+    [existingItemsInOrder]
+  );
+
+  const availableLots = useMemo<AvailableLot[]>(() => {
+    const lots: AvailableLot[] = [];
+    shipments.forEach((shp) => {
+      shp.items.forEach((item) => {
+        const remaining = Math.max(
+          0,
+          item.quantity - item.wasteQty - item.soldQty
+        );
+        const lotKey = getLotKey(shp.id, item.id);
+        if (remaining > 0 || existingKeys.has(lotKey)) {
+          lots.push({
+            lotKey,
+            shipmentId: shp.id,
+            shipmentCode: shp.code,
+            shipmentDate: shp.createdAt,
+            supplierName: shp.supplierName,
+            shipmentItemId: item.id,
+            productId: item.productId,
+            productCode: item.code,
+            productName: item.name,
+            remainingQty: remaining,
+          });
+        }
+      });
+    });
+    const listedKeys = new Set(lots.map((lot) => lot.lotKey));
+    existingItemsInOrder.forEach((item) => {
+      const lotKey = getLotKey(item.shipmentId, item.shipmentItemId);
+      if (listedKeys.has(lotKey)) return;
+      listedKeys.add(lotKey);
+      const shipment = shipments.find((entry) => entry.id === item.shipmentId);
+      lots.push({
+        lotKey,
+        shipmentId: item.shipmentId,
+        shipmentCode: shipment?.code ?? item.shipmentCode,
+        shipmentDate: shipment?.createdAt ?? '',
+        supplierName: shipment?.supplierName ?? item.supplierLabel,
+        shipmentItemId: item.shipmentItemId,
+        productId: item.productId,
+        productCode: item.productCode,
+        productName: item.productName,
+        remainingQty: null,
+      });
+    });
+    return lots;
+  }, [shipments, existingItemsInOrder, existingKeys]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSearch('');
+    setSelectedKeys(new Set(existingKeys));
+    searchInputRef.current?.focus();
+  }, [isOpen, existingKeys]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  const filteredLots = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return availableLots;
+    return availableLots.filter(
+      (lot) =>
+        lot.shipmentCode.toLowerCase().includes(q) ||
+        lot.productCode.toLowerCase().includes(q) ||
+        lot.productName.toLowerCase().includes(q) ||
+        lot.supplierName.toLowerCase().includes(q)
+    );
+  }, [availableLots, search]);
+
+  const selectedLots = availableLots.filter((lot) => selectedKeys.has(lot.lotKey));
+  const allFilteredSelected =
+    filteredLots.length > 0 && filteredLots.every((lot) => selectedKeys.has(lot.lotKey));
+
+  if (!isOpen) return null;
+
+  const toggleOne = (lotKey: string) => {
+    setSelectedKeys((previous) => {
+      const next = new Set(previous);
+      if (next.has(lotKey)) next.delete(lotKey);
+      else next.add(lotKey);
+      return next;
+    });
+  };
+
+  const toggleAllFiltered = () => {
+    setSelectedKeys((previous) => {
+      const next = new Set(previous);
+      filteredLots.forEach(({ lotKey }) => {
+        if (allFilteredSelected) next.delete(lotKey);
+        else next.add(lotKey);
+      });
+      return next;
+    });
+  };
+
+  const handleConfirm = () => {
+    const retainedItems = existingItemsInOrder.filter((item) =>
+      selectedKeys.has(getLotKey(item.shipmentId, item.shipmentItemId))
+    );
+    const newItems = selectedLots.filter((lot) => !existingKeys.has(lot.lotKey)).map((lot) => ({
+      id: `soi-${Date.now()}-${lot.lotKey}`,
+      shipmentId: lot.shipmentId,
+      shipmentCode: lot.shipmentCode,
+      supplierLabel: [lot.shipmentCode, lot.supplierName].filter(Boolean).join(' / '),
+      shipmentItemId: lot.shipmentItemId,
+      productId: lot.productId,
+      productCode: lot.productCode,
+      productName: lot.productName,
+      quantity: 0,
+      unitPrice: 0,
+    }));
+    onConfirm([...retainedItems, ...newItems]);
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="animate-modal-in flex max-h-[92vh] w-full max-w-[1060px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC]/80 px-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+              <PackageSearch className="h-4 w-4" />
+            </div>
+            <h3 className="truncate text-[14px] font-semibold text-[#0F172A] sm:text-[14.5px]">
+              Thêm hàng hóa từ Chuyến xe
+            </h3>
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+              {availableLots.length} lô hàng
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#E2E8F0]/70 hover:text-[#0F172A]"
+            title="Đóng (Esc)"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Search Bar */}
+        <div className="flex shrink-0 items-center gap-2 border-b border-[#E2E8F0] bg-white px-4 py-3 sm:px-5">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Tìm theo mã chuyến xe, mã hàng, tên hàng hoặc nhà cung cấp"
+              placeholder="Tìm lô hàng…"
+              className="h-8.5 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] pl-8.5 pr-3 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+            />
+          </div>
+          <div className="shrink-0 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1.5 text-[12px] text-[#475569] sm:px-3">
+            Đã chọn:{' '}
+            <span className="erp-numeric font-semibold text-[#2563EB]">
+              {selectedLots.length}
+            </span>{' '}
+            <span className="sr-only sm:not-sr-only">mặt hàng</span>
+          </div>
+        </div>
+
+        {/* Table / Mobile Cards */}
+        <div className="flex-1 overflow-auto">
+          {/* Mobile Card List */}
+          <div className="divide-y divide-[#F1F5F9] md:hidden">
+            {filteredLots.length === 0 ? (
+              <div className="px-4 py-10 text-center text-[13px] text-[#64748B]">
+                Không tìm thấy lô hàng tồn nào phù hợp.
+              </div>
+            ) : (
+              filteredLots.map((lot) => {
+                return (
+                  <div
+                    key={lot.lotKey}
+                    className={`p-3 transition-colors ${
+                      selectedKeys.has(lot.lotKey)
+                        ? 'bg-[#EFF6FF]/60'
+                        : 'bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={selectedKeys.has(lot.lotKey)}
+                        aria-label={`Chọn ${lot.productName} từ chuyến xe ${lot.shipmentCode}`}
+                        onChange={() => toggleOne(lot.lotKey)}
+                        className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#2563EB]"
+                      />
+                      <div
+                        className="min-w-0 flex-1 cursor-pointer"
+                        onClick={() => toggleOne(lot.lotKey)}
+                      >
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="erp-code text-[12px] font-semibold text-[#1C3D7E]">
+                            {lot.shipmentCode || '—'}
+                          </span>
+                          <span className="erp-numeric text-[11px] text-[#64748B]">
+                            ({lot.shipmentDate ? formatDate(lot.shipmentDate) : '—'})
+                          </span>
+                          <span className="erp-code text-[11px] text-[#475569]">
+                            · {lot.productCode}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[13px] font-semibold text-[#0F172A]">
+                          {lot.productName}
+                        </div>
+                        <div className="wrap-anywhere text-[11.5px] text-[#64748B]">
+                          {lot.supplierName}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="erp-numeric mt-2 pl-6 text-[12px] text-[#64748B]">
+                      SL tồn: <span className="font-semibold text-[#0F172A]">{lot.remainingQty === null ? '—' : `${formatNumber(lot.remainingQty)} kg`}</span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <table className="hidden w-full min-w-[740px] border-collapse text-left md:table">
+            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+              <tr>
+                <th className="w-11 whitespace-nowrap px-3 py-2.5 text-center">
+                  <input
+                    type="checkbox"
+                    checked={allFilteredSelected}
+                    onChange={toggleAllFiltered}
+                    className="h-3.5 w-3.5 cursor-pointer rounded accent-[#2563EB]"
+                    title="Chọn tất cả dòng đang hiển thị"
+                  />
+                </th>
+                <th className="w-28 whitespace-nowrap px-3 py-2.5">
+                  Ngày chuyến xe
+                </th>
+                <th className="w-32 whitespace-nowrap px-3 py-2.5">
+                  Mã chuyến xe
+                </th>
+                <th className="whitespace-nowrap px-3 py-2.5">
+                  Nhà cung cấp
+                </th>
+                <th className="w-24 whitespace-nowrap px-3 py-2.5">Mã hàng</th>
+                <th className="w-40 whitespace-nowrap px-3 py-2.5">
+                  Tên hàng
+                </th>
+                <th className="w-28 whitespace-nowrap px-3 py-2.5 text-right">
+                  SL tồn
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
+              {filteredLots.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="py-12 text-center text-[13px] text-[#64748B]"
+                  >
+                    Không tìm thấy lô hàng tồn nào phù hợp.
+                  </td>
+                </tr>
+              ) : (
+                filteredLots.map((lot) => {
+                  return (
+                    <tr
+                      key={lot.lotKey}
+                      className={`transition-colors ${
+                        selectedKeys.has(lot.lotKey)
+                          ? 'bg-[#EFF6FF]/60 hover:bg-[#EFF6FF]'
+                          : 'bg-white hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      <td className="px-3 py-2 text-center">
+                        <input
+                          type="checkbox"
+                          checked={selectedKeys.has(lot.lotKey)}
+                          aria-label={`Chọn ${lot.productName} từ chuyến xe ${lot.shipmentCode}`}
+                          onChange={() => toggleOne(lot.lotKey)}
+                          className="h-3.5 w-3.5 cursor-pointer rounded accent-[#2563EB]"
+                        />
+                      </td>
+                      <td className="erp-numeric whitespace-nowrap px-3 py-2 text-[12.5px] text-[#64748B]">
+                        {lot.shipmentDate ? formatDate(lot.shipmentDate) : '—'}
+                      </td>
+                      <td
+                        className="erp-code cursor-pointer whitespace-nowrap px-3 py-2 text-[12.5px] font-semibold text-[#1C3D7E]"
+                        onClick={() => toggleOne(lot.lotKey)}
+                      >
+                        {lot.shipmentCode || '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-[#334155]">
+                        {lot.supplierName}
+                      </td>
+                      <td className="erp-code whitespace-nowrap px-3 py-2 text-[12px] text-[#475569]">
+                        {lot.productCode}
+                      </td>
+                      <td
+                        className="cursor-pointer px-3 py-2"
+                        onClick={() => toggleOne(lot.lotKey)}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium text-[#0F172A]">
+                            {lot.productName}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="erp-numeric whitespace-nowrap px-3 py-2 text-right font-semibold text-[#0F172A]">
+                        {lot.remainingQty === null ? '—' : (
+                          <>
+                            {formatNumber(lot.remainingQty)}{' '}
+                            <span className="text-[11px] font-normal text-[#94A3B8]">kg</span>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Footer */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 sm:px-5">
+          <span className="hidden text-[12px] text-[#64748B] sm:inline">
+            Nhập số lượng mua và đơn giá ở phiếu bán hàng sau khi xác nhận.
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-8.5 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9]"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={selectedLots.length === 0 && existingItemsInOrder.length === 0}
+              onClick={handleConfirm}
+              className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-[#94A3B8]"
+            >
+              <Check className="h-3.5 w-3.5" />
+              Xác nhận ({selectedLots.length})
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+

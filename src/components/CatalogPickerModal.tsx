@@ -1,0 +1,327 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, PackagePlus, Search, X } from 'lucide-react';
+import { CatalogProduct, ShipmentItem } from '../types';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
+
+interface CatalogPickerModalProps {
+  isOpen: boolean;
+  products: CatalogProduct[];
+  existingItems: ShipmentItem[];
+  allowRemoveExisting: boolean;
+  onClose: () => void;
+  onConfirm: (selectedItems: ShipmentItem[]) => void;
+}
+
+export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
+  isOpen,
+  products,
+  existingItems,
+  allowRemoveExisting,
+  onClose,
+  onConfirm,
+}) => {
+  const [search, setSearch] = useState('');
+  const [checkedProducts, setCheckedProducts] = useState<Record<string, boolean>>({});
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useBodyScrollLock(isOpen);
+
+  const existingProductIds = useMemo(
+    () => existingItems.map((i) => i.productId),
+    [existingItems]
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSearch('');
+    setCheckedProducts(allowRemoveExisting
+      ? Object.fromEntries(existingProductIds.map((id) => [id, true]))
+      : {});
+    const focusTimer = setTimeout(() => searchInputRef.current?.focus(), 50);
+    return () => clearTimeout(focusTimer);
+  }, [isOpen, allowRemoveExisting, existingProductIds]);
+
+  const filteredProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.code.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)
+    );
+  }, [products, search]);
+
+  const selectedCount = useMemo(
+    () =>
+      Object.entries(checkedProducts).filter(
+        ([id, checked]) => checked && (allowRemoveExisting || !existingProductIds.includes(id))
+      ).length,
+    [checkedProducts, existingProductIds, allowRemoveExisting]
+  );
+
+  const selectableFiltered = useMemo(
+    () =>
+      filteredProducts.filter((p) => allowRemoveExisting || !existingProductIds.includes(p.id)),
+    [filteredProducts, existingProductIds, allowRemoveExisting]
+  );
+
+  const allFilteredSelected =
+    selectableFiltered.length > 0 &&
+    selectableFiltered.every((p) => checkedProducts[p.id]);
+
+  if (!isOpen) return null;
+
+  const toggleOne = (id: string) => {
+    if (!allowRemoveExisting && existingProductIds.includes(id)) return;
+    setCheckedProducts((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
+
+  const toggleAllFiltered = () => {
+    const nextVal = !allFilteredSelected;
+    setCheckedProducts((prev) => {
+      const updated = { ...prev };
+      selectableFiltered.forEach((p) => {
+        updated[p.id] = nextVal;
+      });
+      return updated;
+    });
+  };
+
+  const handleConfirm = () => {
+    const selectedItems: ShipmentItem[] = products
+      .filter((p) => !existingProductIds.includes(p.id) && checkedProducts[p.id])
+      .map((p) => ({
+        id: `item-${Date.now()}-${p.id}`,
+        productId: p.id,
+        code: p.code,
+        name: p.name,
+        userCode: '',
+        quantity: 0,
+        importPrice: p.defaultPrice,
+        soldQty: 0,
+        wasteQty: 0,
+      }));
+
+    if (allowRemoveExisting) {
+      const catalogIds = new Set(products.map((product) => product.id));
+      const retainedItems = existingItems.filter((item) =>
+        checkedProducts[item.productId] || !catalogIds.has(item.productId)
+      );
+      onConfirm([...retainedItems, ...selectedItems]);
+    } else if (selectedItems.length > 0) {
+      onConfirm(selectedItems);
+    }
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="animate-modal-in flex max-h-[92vh] w-full max-w-[720px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC]/80 px-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+              <PackagePlus className="h-4 w-4" />
+            </div>
+            <h3 className="truncate text-[14px] font-semibold text-[#0F172A] sm:text-[14.5px]">
+              Chọn hàng hóa từ danh mục
+            </h3>
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+              {products.length} món
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#E2E8F0]/70 hover:text-[#0F172A]"
+            title="Đóng (Esc)"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Search Bar */}
+        <div className="flex shrink-0 items-center gap-2 border-b border-[#E2E8F0] bg-white px-3 py-3 sm:gap-2.5 sm:px-5">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm mã hoặc tên hàng"
+              aria-label="Tìm theo mã hoặc tên hàng hóa"
+              className="h-8.5 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] pl-8.5 pr-3 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+            />
+          </div>
+          <div className="shrink-0 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1.5 text-[12px] text-[#475569] sm:px-3">
+            Đã chọn:{' '}
+            <span className="erp-numeric font-semibold text-[#2563EB]">
+              {selectedCount}
+            </span>
+            <span className="sr-only sm:not-sr-only"> mặt hàng</span>
+          </div>
+        </div>
+
+        {/* Table / Mobile Cards */}
+        <div className="flex-1 overflow-auto">
+          {/* Mobile Card List */}
+          <div className="divide-y divide-[#F1F5F9] md:hidden">
+            {filteredProducts.length === 0 ? (
+              <div className="px-4 py-10 text-center text-[13px] text-[#64748B]">
+                Không tìm thấy mặt hàng nào khớp với từ khóa "{search}"
+              </div>
+            ) : (
+              filteredProducts.map((product) => {
+                const checked = Boolean(checkedProducts[product.id]);
+                const alreadyInTable = !allowRemoveExisting && existingProductIds.includes(product.id);
+
+                return (
+                  <div
+                    key={product.id}
+                    className={`p-3 transition-colors ${
+                      alreadyInTable
+                        ? 'bg-[#F8FAFC] opacity-60'
+                        : checked
+                        ? 'bg-[#EFF6FF]/60'
+                        : 'bg-white'
+                    }`}
+                  >
+                    <label className="flex items-center gap-2 has-enabled:cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={alreadyInTable || checked}
+                        disabled={alreadyInTable}
+                        onChange={() => toggleOne(product.id)}
+                        className="h-4 w-4 shrink-0 rounded accent-[#2563EB]"
+                      />
+                      <span className="erp-code shrink-0 whitespace-nowrap text-[12px] font-semibold text-[#1C3D7E]">
+                        {product.code}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#0F172A]" title={product.name}>
+                        {product.name}
+                      </span>
+                      <span className="shrink-0 text-[12px] text-[#64748B]">{product.unit}</span>
+                    </label>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <table className="hidden w-full border-collapse text-left md:table">
+            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+              <tr>
+                <th className="w-11 whitespace-nowrap px-3 py-2.5 text-center">
+                  <input
+                    type="checkbox"
+                    checked={allFilteredSelected}
+                    onChange={toggleAllFiltered}
+                    className="mx-auto block h-3.5 w-3.5 cursor-pointer rounded accent-[#2563EB]"
+                    aria-label="Chọn tất cả mặt hàng đang hiển thị"
+                    disabled={selectableFiltered.length === 0}
+                  />
+                </th>
+                <th className="w-28 whitespace-nowrap px-3 py-2.5">Mã hàng</th>
+                <th className="min-w-[200px] whitespace-nowrap px-3 py-2.5">
+                  Tên hàng hóa
+                </th>
+                <th className="w-24 whitespace-nowrap px-3 py-2.5">Đơn vị</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
+              {filteredProducts.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={4}
+                    className="py-12 text-center text-[13px] text-[#64748B]"
+                  >
+                    Không tìm thấy mặt hàng nào khớp với từ khóa "{search}"
+                  </td>
+                </tr>
+              ) : (
+                filteredProducts.map((product) => {
+                  const checked = Boolean(checkedProducts[product.id]);
+                  const alreadyInTable = !allowRemoveExisting && existingProductIds.includes(product.id);
+
+                  return (
+                    <tr
+                      key={product.id}
+                      className={`transition-colors ${
+                        alreadyInTable
+                          ? 'bg-[#F8FAFC] opacity-60'
+                          : checked
+                          ? 'bg-[#EFF6FF]/60 hover:bg-[#EFF6FF]'
+                          : 'bg-white hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      <td className="px-3 py-1.5 text-center">
+                        <input
+                          type="checkbox"
+                          checked={alreadyInTable || checked}
+                          aria-label={`Chọn ${product.name}`}
+                          disabled={alreadyInTable}
+                          onChange={() => toggleOne(product.id)}
+                          className="mx-auto block h-3.5 w-3.5 cursor-pointer rounded accent-[#2563EB] disabled:cursor-not-allowed"
+                        />
+                      </td>
+                      <td
+                        className={`erp-code whitespace-nowrap px-3 py-1.5 text-[12px] font-medium text-[#1C3D7E] ${
+                          alreadyInTable ? 'cursor-default' : 'cursor-pointer'
+                        }`}
+                        onClick={() => toggleOne(product.id)}
+                      >
+                        {product.code}
+                      </td>
+                      <td
+                        className={`px-3 py-1.5 ${
+                          alreadyInTable ? 'cursor-default' : 'cursor-pointer'
+                        }`}
+                        onClick={() => toggleOne(product.id)}
+                      >
+                        <span className="font-medium text-[#0F172A]">
+                          {product.name}
+                        </span>
+                      </td>
+                      <td className="px-3 py-1.5 text-[#64748B]">{product.unit}</td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Footer */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 sm:px-5">
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-8.5 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9]"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={selectedCount === 0 && !(allowRemoveExisting && existingItems.length > 0)}
+              onClick={handleConfirm}
+              className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#94A3B8]"
+            >
+              <Check className="h-3.5 w-3.5" />
+              {allowRemoveExisting ? 'Xác nhận' : 'Xác nhận thêm'} ({selectedCount}) mặt hàng
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
