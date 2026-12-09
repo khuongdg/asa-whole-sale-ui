@@ -253,16 +253,53 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
   const badge = STATUS_BADGE[status];
 
+  const summaryCards = (
+    <>
+    <div className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] sm:text-[11px]">
+        Tổng KL
+      </div>
+      <div className="erp-numeric mt-0.5 text-[13.5px] font-bold text-[#0F172A] sm:text-[16px]">
+        {formatNumber(totals.totalWeight)}{' '}
+        <span className="text-[11px] font-normal text-[#64748B] sm:text-[12px]">
+          kg
+        </span>
+      </div>
+    </div>
+
+    <div className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] sm:text-[11px]">
+        Rác hủy
+      </div>
+      <div className="erp-numeric mt-0.5 text-[13.5px] font-bold text-[#0F172A] sm:text-[16px]">
+        {formatNumber(totals.totalWaste)}{' '}
+        <span className="text-[11px] font-normal text-[#64748B] sm:text-[12px]">
+          kg
+        </span>
+      </div>
+    </div>
+
+    <div className="flex flex-col items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
+        Trả NCC
+      </div>
+      <div className="erp-numeric mt-0.5 truncate text-[13.5px] font-bold tracking-tight text-[#2563EB] sm:text-[17px]">
+        {formatCurrency(totals.totalPayment)}
+      </div>
+    </div>
+    </>
+  );
+
   return (
     <>
       <div
-        className="fixed inset-0 z-40 flex items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] transition-opacity sm:p-5"
+        className="fixed inset-x-0 top-0 z-40 flex h-dvh items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] transition-opacity sm:p-5"
         onClick={onClose}
       >
         <form
           onSubmit={handleSubmit}
           onClick={(e) => e.stopPropagation()}
-          className="animate-modal-in flex max-h-[94vh] w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[92vh]"
+          className="animate-modal-in flex h-full max-h-full w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-auto"
         >
           {/* Fixed Drawer Header */}
           <div className="flex shrink-0 flex-col gap-2.5 border-b border-[#E2E8F0] bg-white px-4 py-3 sm:h-14 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-0">
@@ -330,7 +367,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
           )}
 
           {/* Scrollable form body */}
-          <div className="flex-1 overflow-y-auto overscroll-contain bg-white">
+          <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-white">
             <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-3.5 sm:px-6 sm:py-4">
               <h3 className="mb-3 text-[12.5px] font-bold uppercase tracking-wider text-[#0F172A]">
                 Thông tin chung
@@ -1040,43 +1077,15 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                 </table>
               </div>
             </section>
+            <div className="grid grid-cols-3 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:hidden">
+              {summaryCards}
+            </div>
           </div>
 
           {/* PHẦN 4: THANH TỔNG KẾT CỐ ĐỊNH DẠNG CARD & HÀNH ĐỘNG */}
           <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="grid flex-1 grid-cols-3 gap-2 sm:gap-3">
-              <div className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] sm:text-[11px]">
-                  Tổng KL
-                </div>
-                <div className="erp-numeric mt-0.5 text-[13.5px] font-bold text-[#0F172A] sm:text-[16px]">
-                  {formatNumber(totals.totalWeight)}{' '}
-                  <span className="text-[11px] font-normal text-[#64748B] sm:text-[12px]">
-                    kg
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] sm:text-[11px]">
-                  Rác hủy
-                </div>
-                <div className="erp-numeric mt-0.5 text-[13.5px] font-bold text-[#0F172A] sm:text-[16px]">
-                  {formatNumber(totals.totalWaste)}{' '}
-                  <span className="text-[11px] font-normal text-[#64748B] sm:text-[12px]">
-                    kg
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
-                  Trả NCC
-                </div>
-                <div className="erp-numeric mt-0.5 truncate text-[13.5px] font-bold tracking-tight text-[#2563EB] sm:text-[17px]">
-                  {formatCurrency(totals.totalPayment)}
-                </div>
-              </div>
+            <div className="hidden flex-1 sm:grid grid-cols-3 gap-2 sm:gap-3">
+              {summaryCards}
             </div>
 
             <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5 lg:pl-2">

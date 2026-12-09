@@ -36,7 +36,8 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
     setCheckedProducts(allowRemoveExisting
       ? Object.fromEntries(existingProductIds.map((id) => [id, true]))
       : {});
-    const focusTimer = setTimeout(() => searchInputRef.current?.focus(), 50);
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    const focusTimer = setTimeout(() => searchInputRef.current?.focus({ preventScroll: true }), 50);
     return () => clearTimeout(focusTimer);
   }, [isOpen, allowRemoveExisting, existingProductIds]);
 
@@ -117,11 +118,11 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-x-0 top-0 z-50 flex h-dvh items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
     >
       <div
-        className="animate-modal-in flex max-h-[92vh] w-full max-w-[720px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86vh]"
+        className="animate-modal-in flex max-h-full w-full max-w-[720px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -171,7 +172,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
         </div>
 
         {/* Table / Mobile Cards */}
-        <div className="flex-1 overflow-auto">
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
           {/* Mobile Card List */}
           <div className="divide-y divide-[#F1F5F9] md:hidden">
             {filteredProducts.length === 0 ? (

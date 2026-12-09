@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -101,6 +101,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
 
   const tabId = useId();
+  const formBody = useRef<HTMLDivElement>(null);
   const isReadOnly = mode === 'view';
   const isTypeLocked = mode === 'view' || mode === 'edit';
   useBodyScrollLock(isOpen);
@@ -310,6 +311,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
   const handleTypeChange = (nextType: PaymentType) => {
     if (isTypeLocked || nextType === type) return;
     setType(nextType);
+    if (formBody.current) formBody.current.scrollTop = 0;
     setCode(generatePaymentCode(nextType, createdAt, allVouchers.length));
     setErrorMsg('');
 
@@ -542,15 +544,65 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         paymentSummary.depositOffsetTotal === 0 &&
         paymentSummary.roundsTotal === 0));
 
+  const summaryCards = (
+    <>
+      <div className="flex flex-col justify-center rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
+        <div className="text-[11px] font-medium text-[#64748B] sm:text-[12px]">
+          {isExpense
+            ? 'Tổng tiền chi'
+            : `Tiền đơn hàng (${paymentSummary.selectedDocsCount})`}
+        </div>
+        <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#0F172A] sm:text-[18px]">
+          {formatCurrency(paymentSummary.docsSelectedTotal)}
+        </div>
+      </div>
+
+      <div className="flex flex-col justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/70 px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
+        <div className="text-[11px] font-medium text-[#1D4ED8] sm:text-[12px]">
+          Đối trừ cọc
+        </div>
+        <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#2563EB] sm:text-[18px]">
+          {paymentSummary.depositOffsetTotal > 0
+            ? `-${formatCurrency(paymentSummary.depositOffsetTotal)}`
+            : formatCurrency(0)}
+        </div>
+      </div>
+
+      <div className="flex flex-col justify-center rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
+        <div className="text-[11px] font-medium text-[#92400E] sm:text-[12px]">
+          Dư cọc tách DC mới
+        </div>
+        <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#B45309] sm:text-[18px]">
+          {formatCurrency(paymentSummary.excessDeposit)}
+        </div>
+      </div>
+
+      <div
+        className={`flex flex-col justify-center rounded-xl border px-3 py-2 shadow-xs sm:px-4 sm:py-3 ${
+          isExpense
+            ? 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]'
+            : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+        }`}
+      >
+        <div className="text-[11px] font-medium sm:text-[12px]">
+          {isExpense ? 'Thực chi thêm' : 'Thực thu thêm'}
+        </div>
+        <div className="erp-numeric mt-0.5 text-[14.5px] font-bold sm:text-[18px]">
+          {formatCurrency(paymentSummary.actualCash)}
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] transition-opacity sm:p-5"
+      className="fixed inset-x-0 top-0 z-40 flex h-dvh items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] transition-opacity sm:p-5"
       onClick={onClose}
     >
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-in flex max-h-[94vh] w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[92vh]"
+        className="animate-modal-in flex h-full max-h-full w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-auto"
       >
         {/* Modal Header */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white px-4 sm:px-6">
@@ -631,9 +683,10 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
 
         <div
           id={`${tabId}-panel`}
+          ref={formBody}
           role="tabpanel"
           aria-labelledby={`${tabId}-tab-${type}`}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white"
+          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-white"
         >
           {/* PHẦN HEADER FORM */}
           <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-3.5 sm:px-6 sm:py-4">
@@ -673,7 +726,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                 readOnly={isReadOnly}
                 value={createdAt}
                 onChange={(e) => setCreatedAt(e.target.value)}
-                className="erp-numeric h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[13px] text-[#0F172A] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155]"
+                className="erp-numeric h-9 w-full min-w-0 max-w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[13px] text-[#0F172A] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155]"
               />
             </div>
 
@@ -1504,6 +1557,11 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
               })}
             </section>
           )}
+          {type !== 'deposit' && (
+            <div className="grid grid-cols-2 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:hidden">
+              {summaryCards}
+            </div>
+          )}
         </div>
 
         {/* FOOTER SUMMARY CARDS & ACTIONS */}
@@ -1539,52 +1597,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
             </div>
           ) : (
             <>
-              <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-                <div className="flex flex-col justify-center rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-                  <div className="text-[11px] font-medium text-[#64748B] sm:text-[12px]">
-                    {isExpense
-                      ? 'Tổng tiền chi'
-                      : `Tiền đơn hàng (${paymentSummary.selectedDocsCount})`}
-                  </div>
-                  <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#0F172A] sm:text-[18px]">
-                    {formatCurrency(paymentSummary.docsSelectedTotal)}
-                  </div>
-                </div>
-
-                <div className="flex flex-col justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/70 px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-                  <div className="text-[11px] font-medium text-[#1D4ED8] sm:text-[12px]">
-                    Đối trừ cọc
-                  </div>
-                  <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#2563EB] sm:text-[18px]">
-                    {paymentSummary.depositOffsetTotal > 0
-                      ? `-${formatCurrency(paymentSummary.depositOffsetTotal)}`
-                      : formatCurrency(0)}
-                  </div>
-                </div>
-
-                <div className="flex flex-col justify-center rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-                  <div className="text-[11px] font-medium text-[#92400E] sm:text-[12px]">
-                    Dư cọc tách DC mới
-                  </div>
-                  <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#B45309] sm:text-[18px]">
-                    {formatCurrency(paymentSummary.excessDeposit)}
-                  </div>
-                </div>
-
-                <div
-                  className={`flex flex-col justify-center rounded-xl border px-3 py-2 shadow-xs sm:px-4 sm:py-3 ${
-                    isExpense
-                      ? 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]'
-                      : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
-                  }`}
-                >
-                  <div className="text-[11px] font-medium sm:text-[12px]">
-                    {isExpense ? 'Thực chi thêm' : 'Thực thu thêm'}
-                  </div>
-                  <div className="erp-numeric mt-0.5 text-[14.5px] font-bold sm:text-[18px]">
-                    {formatCurrency(paymentSummary.actualCash)}
-                  </div>
-                </div>
+              <div className="hidden min-w-0 flex-1 grid-cols-2 gap-3 sm:grid lg:grid-cols-4">
+                {summaryCards}
               </div>
 
               <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">

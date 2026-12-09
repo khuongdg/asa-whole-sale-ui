@@ -97,7 +97,9 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
     if (!isOpen) return;
     setSearch('');
     setSelectedKeys(new Set(existingKeys));
-    searchInputRef.current?.focus();
+    if (window.matchMedia('(pointer: fine)').matches) {
+      searchInputRef.current?.focus({ preventScroll: true });
+    }
   }, [isOpen, existingKeys]);
 
   useEffect(() => {
@@ -169,11 +171,11 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-x-0 top-0 z-50 flex h-dvh items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
     >
       <div
-        className="animate-modal-in flex max-h-[92vh] w-full max-w-[1060px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86vh]"
+        className="animate-modal-in flex max-h-full w-full max-w-[1060px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -223,7 +225,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
         </div>
 
         {/* Table / Mobile Cards */}
-        <div className="flex-1 overflow-auto">
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
           {/* Mobile Card List */}
           <div className="divide-y divide-[#F1F5F9] md:hidden">
             {filteredLots.length === 0 ? (
