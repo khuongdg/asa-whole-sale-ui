@@ -796,7 +796,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                       type="text"
                       inputMode="numeric"
                       readOnly={isReadOnly}
-                      value={formatNumber(depositAmount)}
+                      value={!isReadOnly && depositAmount === 0 ? '' : formatNumber(depositAmount)}
+                      placeholder="0"
                       onChange={(e) =>
                         setDepositAmount(
                           Math.max(
@@ -931,7 +932,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                         type="text"
                         inputMode="numeric"
                         readOnly={isReadOnly}
-                        value={formatNumber(depositAmount)}
+                        value={!isReadOnly && depositAmount === 0 ? '' : formatNumber(depositAmount)}
+                        placeholder="0"
                         onChange={(e) =>
                           setDepositAmount(
                             Math.max(
@@ -1078,7 +1080,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                 type="text"
                                 inputMode="numeric"
                                 readOnly={isReadOnly}
-                                value={formatNumber(r.amount)}
+                                value={!isReadOnly && r.amount === 0 ? '' : formatNumber(r.amount)}
+                                placeholder="0"
                                 onChange={(e) =>
                                   updateRoundField(
                                     r.id,
@@ -1196,7 +1199,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                   type="text"
                                   inputMode="numeric"
                                   readOnly={isReadOnly}
-                                  value={formatNumber(r.amount)}
+                                  value={!isReadOnly && r.amount === 0 ? '' : formatNumber(r.amount)}
+                                  placeholder="0"
                                   onChange={(e) =>
                                     updateRoundField(
                                       r.id,
@@ -1357,7 +1361,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                       type="text"
                                       inputMode="numeric"
                                       readOnly={isReadOnly}
-                                      value={formatNumber(al.allocatedAmount)}
+                                      value={!isReadOnly && al.allocatedAmount === 0 ? '' : formatNumber(al.allocatedAmount)}
+                                      placeholder="0"
                                       onChange={(e) =>
                                         updateAllocationAmount(
                                           al.id,
@@ -1497,7 +1502,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                         type="text"
                                         inputMode="numeric"
                                         readOnly={isReadOnly}
-                                        value={formatNumber(al.allocatedAmount)}
+                                        value={!isReadOnly && al.allocatedAmount === 0 ? '' : formatNumber(al.allocatedAmount)}
+                                        placeholder="0"
                                         onChange={(e) =>
                                           updateAllocationAmount(
                                             al.id,
@@ -1558,7 +1564,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
             </section>
           )}
           {type !== 'deposit' && (
-            <div className="grid grid-cols-2 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:hidden">
+            <div className="grid grid-cols-1 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-center sm:hidden">
               {summaryCards}
             </div>
           )}

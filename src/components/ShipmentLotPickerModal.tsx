@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, PackageSearch, Search, X } from 'lucide-react';
 import { SalesOrderItem, Shipment } from '../types';
+import { getProductUnit } from '../utils/productUnits';
 import { formatDate, formatNumber } from '../utils/format';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
@@ -276,7 +277,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                     </div>
 
                     <div className="erp-numeric mt-2 pl-6 text-[12px] text-[#64748B]">
-                      SL tồn: <span className="font-semibold text-[#0F172A]">{lot.remainingQty === null ? '—' : `${formatNumber(lot.remainingQty)} kg`}</span>
+                      SL tồn: <span className="font-semibold text-[#0F172A]">{lot.remainingQty === null ? '—' : `${formatNumber(lot.remainingQty)} ${getProductUnit(lot.productId)}`}</span>
                     </div>
                   </div>
                 );
@@ -374,7 +375,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                         {lot.remainingQty === null ? '—' : (
                           <>
                             {formatNumber(lot.remainingQty)}{' '}
-                            <span className="text-[11px] font-normal text-[#94A3B8]">kg</span>
+                            <span className="text-[11px] font-normal text-[#94A3B8]">{getProductUnit(lot.productId)}</span>
                           </>
                         )}
                       </td>

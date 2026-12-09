@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Eye, Filter, Pencil, Plus, Search, X } from 'lucide-react';
 import { SUPPLIERS } from '../data/mockData';
 import type { Shipment, ShipmentStatus } from '../types';
-import { formatCurrency, formatDate, formatNumber, getShipmentSummary } from '../utils/format';
+import { getFormattedUnitTotals } from '../utils/productUnits';
+import { UnitTotals } from './UnitTotals';
+import { formatCurrency, formatDate, getShipmentSummary } from '../utils/format';
 import { SearchableSelect } from './SearchableSelect';
 import { ShipmentDrawer } from './ShipmentDrawer';
 
@@ -61,6 +63,7 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
           return false;
         }
       }
+      if ((fromDate || toDate) && !s.createdAt) return false;
       if (fromDate && s.createdAt < fromDate) return false;
       if (toDate && s.createdAt > toDate) return false;
       if (supplierFilter && s.supplierId !== supplierFilter) return false;
@@ -265,11 +268,11 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                     </span>
                   </div>
 
+                  <div className="erp-numeric mt-0.5 text-[12px] text-[#64748B]">
+                    Ngày nhập: {formatDate(shipment.createdAt) || '—'}
+                  </div>
                   <div className="mt-1.5 text-[13px] font-medium text-[#0F172A]">
                     {shipment.supplierName}
-                  </div>
-                  <div className="erp-numeric mt-0.5 text-[12px] text-[#64748B]">
-                    Ngày nhập: {formatDate(shipment.createdAt)}
                   </div>
 
                   <div className="mt-2.5 grid grid-cols-3 gap-2 rounded-lg border border-[#F1F5F9] bg-[#F8FAFC] p-2">
@@ -277,16 +280,16 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                         Rác hủy
                       </div>
-                      <div className="erp-numeric text-[12.5px] font-medium text-[#0F172A]">
-                        {formatNumber(summary.totalWaste)} kg
+                      <div className="erp-numeric whitespace-pre-line text-[12.5px] font-medium text-[#0F172A]">
+                        <UnitTotals values={getFormattedUnitTotals(shipment.items, (item) => item.wasteQty)} stacked />
                       </div>
                     </div>
                     <div>
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                        Tổng KL
+                        Tổng SL
                       </div>
-                      <div className="erp-numeric text-[12.5px] font-medium text-[#0F172A]">
-                        {formatNumber(summary.totalWeight)} kg
+                      <div className="erp-numeric whitespace-pre-line text-[12.5px] font-medium text-[#0F172A]">
+                        <UnitTotals values={getFormattedUnitTotals(shipment.items, (item) => item.quantity)} stacked />
                       </div>
                     </div>
                     <div className="text-right">
@@ -322,7 +325,7 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
 
         {/* Desktop Table */}
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[1060px] border-collapse text-left">
+          <table className="w-full min-w-[960px] border-collapse text-left">
             <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
               <tr>
                 <th className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5">
@@ -334,9 +337,6 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                 <th className="min-w-[210px] border-r border-[#F1F5F9] px-3.5 py-2.5">
                   Nhà cung cấp
                 </th>
-                <th className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5">
-                  Ngày nhập
-                </th>
                 <th className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5 text-center">
                   Trạng thái
                 </th>
@@ -344,7 +344,7 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                   Rác hủy
                 </th>
                 <th className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5 text-right">
-                  Tổng khối lượng
+                  Tổng số lượng
                 </th>
                 <th className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5 text-right">
                   Tổng tiền
@@ -359,7 +359,7 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
               {paginatedShipments.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={8}
                     className="py-14 text-center text-[13px] text-[#64748B]"
                   >
                     Không tìm thấy chuyến xe nào phù hợp với điều kiện lọc.
@@ -382,6 +382,9 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                             {shipment.code || '—'}
                           </span>
                         </div>
+                        <div className="erp-numeric mt-0.5 text-[11.5px] font-normal text-[#64748B]">
+                          Ngày nhập: {formatDate(shipment.createdAt) || '—'}
+                        </div>
                       </td>
                       <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5">
                         <span className="erp-code inline-block rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-medium text-[#0F172A]">
@@ -393,9 +396,6 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                           {shipment.supplierName}
                         </div>
                       </td>
-                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-[12.5px] text-[#64748B]">
-                        {formatDate(shipment.createdAt)}
-                      </td>
                       <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-center">
                         <span
                           className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusBadge.className}`}
@@ -403,17 +403,11 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                           {statusBadge.text}
                         </span>
                       </td>
-                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
-                        {formatNumber(summary.totalWaste)}{' '}
-                        <span className="text-[11.5px] font-normal text-[#94A3B8]">
-                          kg
-                        </span>
+                      <td className="erp-numeric whitespace-pre-line border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
+                        <UnitTotals values={getFormattedUnitTotals(shipment.items, (item) => item.wasteQty)} stacked />
                       </td>
-                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
-                        {formatNumber(summary.totalWeight)}{' '}
-                        <span className="text-[11.5px] font-normal text-[#94A3B8]">
-                          kg
-                        </span>
+                      <td className="erp-numeric whitespace-pre-line border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
+                        <UnitTotals values={getFormattedUnitTotals(shipment.items, (item) => item.quantity)} stacked />
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-semibold text-[#0F172A]">
                         {formatCurrency(summary.totalPayment)}

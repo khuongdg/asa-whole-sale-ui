@@ -18,6 +18,8 @@ import {
   ShipmentItem,
   ShipmentStatus,
 } from '../types';
+import { getFormattedUnitTotals, getProductUnit } from '../utils/productUnits';
+import { UnitTotals } from './UnitTotals';
 import {
   calcShipmentTotals,
   formatCurrency,
@@ -66,6 +68,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   const [supplierId, setSupplierId] = useState('');
   const [licensePlate, setLicensePlate] = useState('');
   const [code, setCode] = useState('');
+  const [receivedDate, setReceivedDate] = useState('');
   const [status, setStatus] = useState<ShipmentStatus>('active');
   const [items, setItems] = useState<ShipmentItem[]>([]);
   const [expenses, setExpenses] = useState<ShipmentExpense[]>([]);
@@ -85,6 +88,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       setSupplierId(shipment.supplierId);
       setLicensePlate(shipment.licensePlate);
       setCode(shipment.code);
+      setReceivedDate(shipment.createdAt);
       setStatus(shipment.status);
       setItems(shipment.items.map((it) => ({ ...it })));
       setExpenses(shipment.expenses.map((ex) => ({ ...ex })));
@@ -92,6 +96,9 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       setSupplierId(SUPPLIERS[0]?.id ?? '');
       setLicensePlate('');
       setCode(generateShipmentCode(existingCount));
+      const now = new Date();
+      const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+      setReceivedDate(localDate.toISOString().slice(0, 10));
       setStatus('active');
       setItems([]);
       setExpenses([
@@ -232,7 +239,6 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
     }
 
     const supplier = SUPPLIERS.find((s) => s.id === supplierId);
-    const today = new Date().toISOString().slice(0, 10);
 
     const payload: Shipment = {
       id: mode === 'edit' && shipment ? shipment.id : `shp-${Date.now()}`,
@@ -240,7 +246,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       licensePlate: licensePlate.trim().toUpperCase(),
       supplierId,
       supplierName: supplier?.name ?? 'Nhà cung cấp',
-      createdAt: mode === 'edit' && shipment ? shipment.createdAt : today,
+      createdAt: receivedDate,
       status,
       items,
       expenses: expenses.filter(
@@ -257,13 +263,10 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
     <>
     <div className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] sm:text-[11px]">
-        Tổng KL
+        Tổng số lượng
       </div>
       <div className="erp-numeric mt-0.5 text-[13.5px] font-bold text-[#0F172A] sm:text-[16px]">
-        {formatNumber(totals.totalWeight)}{' '}
-        <span className="text-[11px] font-normal text-[#64748B] sm:text-[12px]">
-          kg
-        </span>
+        <UnitTotals values={getFormattedUnitTotals(items, (item) => item.quantity)} />
       </div>
     </div>
 
@@ -272,10 +275,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
         Rác hủy
       </div>
       <div className="erp-numeric mt-0.5 text-[13.5px] font-bold text-[#0F172A] sm:text-[16px]">
-        {formatNumber(totals.totalWaste)}{' '}
-        <span className="text-[11px] font-normal text-[#64748B] sm:text-[12px]">
-          kg
-        </span>
+        <UnitTotals values={getFormattedUnitTotals(items, (item) => item.wasteQty)} />
       </div>
     </div>
 
@@ -374,7 +374,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
               </h3>
 
               <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
-                <div className="md:col-span-5">
+                <div className="md:col-span-4">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Nhà cung cấp <span className="text-[#DC2626]">*</span>
                   </label>
@@ -398,7 +398,20 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   </div>
                 </div>
 
-                <div className="md:col-span-3">
+                <div className="min-w-0 md:col-span-2">
+                  <label className="block text-[12px] font-medium text-[#334155]">
+                    Ngày nhập
+                    <input
+                      type="date"
+                      readOnly={isReadOnly}
+                      value={receivedDate}
+                      onChange={(event) => setReceivedDate(event.target.value)}
+                      className="erp-numeric mt-1.5 block h-9 w-full min-w-0 max-w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[13px] text-[#0F172A] shadow-2xs focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC]"
+                    />
+                  </label>
+                </div>
+
+                <div className="md:col-span-2">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Biển số xe
                   </label>
@@ -579,13 +592,14 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                           </div>
                           <div>
                             <label className="mb-0.5 block text-[11px] font-medium text-[#64748B]">
-                              Số lượng (kg)
+                              Số lượng ({getProductUnit(item.productId)})
                             </label>
                             <input
                               type="number"
                               min={0}
                               readOnly={isReadOnly}
-                              value={item.quantity}
+                              value={!isReadOnly && item.quantity === 0 ? '' : item.quantity}
+                              placeholder="0"
                               onChange={(e) =>
                                 updateItemField(
                                   item.id,
@@ -604,7 +618,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               type="text"
                               inputMode="numeric"
                               readOnly={isReadOnly}
-                              value={formatNumber(item.importPrice)}
+                              value={!isReadOnly && item.importPrice === 0 ? '' : formatNumber(item.importPrice)}
+                              placeholder="0"
                               onChange={(e) =>
                                 updateItemField(
                                   item.id,
@@ -623,7 +638,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               type="number"
                               min={0}
                               readOnly={isReadOnly}
-                              value={item.wasteQty}
+                              value={!isReadOnly && item.wasteQty === 0 ? '' : item.wasteQty}
+                              placeholder="0"
                               onChange={(e) =>
                                 updateItemField(
                                   item.id,
@@ -663,7 +679,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                         Mã user nhập
                       </th>
                       <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        Số lượng (kg)
+                        Số lượng
                       </th>
                       <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Giá nhập (₫)
@@ -707,7 +723,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                             className="bg-white transition-colors hover:bg-[#F8FAFC]"
                           >
                             <td className="erp-code whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-[12px] font-medium text-[#1C3D7E]">
-                              {item.code}
+                              {item.code} <span className="text-[#64748B]">· {getProductUnit(item.productId)}</span>
                             </td>
                             <td className="border-r border-[#F1F5F9] px-3 py-1.5 font-medium text-[#0F172A]">
                               {item.name}
@@ -743,7 +759,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 onKeyDown={(e) =>
                                   handleCellKeyDown(e, 'quantity', idx)
                                 }
-                                value={item.quantity}
+                                value={!isReadOnly && item.quantity === 0 ? '' : item.quantity}
+                                placeholder="0"
                                 onChange={(e) =>
                                   updateItemField(
                                     item.id,
@@ -764,7 +781,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 onKeyDown={(e) =>
                                   handleCellKeyDown(e, 'importPrice', idx)
                                 }
-                                value={formatNumber(item.importPrice)}
+                                value={!isReadOnly && item.importPrice === 0 ? '' : formatNumber(item.importPrice)}
+                                placeholder="0"
                                 onChange={(e) =>
                                   updateItemField(
                                     item.id,
@@ -785,7 +803,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 onKeyDown={(e) =>
                                   handleCellKeyDown(e, 'wasteQty', idx)
                                 }
-                                value={item.wasteQty}
+                                value={!isReadOnly && item.wasteQty === 0 ? '' : item.wasteQty}
+                                placeholder="0"
                                 onChange={(e) =>
                                   updateItemField(
                                     item.id,
@@ -905,7 +924,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               type="number"
                               min={0}
                               readOnly={isReadOnly}
-                              value={exp.quantity}
+                              value={!isReadOnly && exp.quantity === 0 ? '' : exp.quantity}
+                              placeholder="0"
                               onChange={(e) =>
                                 updateExpenseField(
                                   exp.id,
@@ -924,7 +944,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               type="text"
                               inputMode="numeric"
                               readOnly={isReadOnly}
-                              value={formatNumber(exp.unitPrice)}
+                              value={!isReadOnly && exp.unitPrice === 0 ? '' : formatNumber(exp.unitPrice)}
+                              placeholder="0"
                               onChange={(e) =>
                                 updateExpenseField(
                                   exp.id,
@@ -1013,7 +1034,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 type="number"
                                 min={0}
                                 readOnly={isReadOnly}
-                                value={exp.quantity}
+                                value={!isReadOnly && exp.quantity === 0 ? '' : exp.quantity}
+                                placeholder="0"
                                 onChange={(e) =>
                                   updateExpenseField(
                                     exp.id,
@@ -1029,7 +1051,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 type="text"
                                 inputMode="numeric"
                                 readOnly={isReadOnly}
-                                value={formatNumber(exp.unitPrice)}
+                                value={!isReadOnly && exp.unitPrice === 0 ? '' : formatNumber(exp.unitPrice)}
+                                placeholder="0"
                                 onChange={(e) =>
                                   updateExpenseField(
                                     exp.id,
@@ -1077,7 +1100,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                 </table>
               </div>
             </section>
-            <div className="grid grid-cols-3 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:hidden">
+            <div className="grid grid-cols-1 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:hidden">
               {summaryCards}
             </div>
           </div>

@@ -448,13 +448,13 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                     </span>
                   </div>
 
+                  <div className="erp-numeric mt-0.5 text-[12px] text-[#64748B]">
+                    Ngày lập: {formatDate(v.createdAt) || '—'}
+                  </div>
                   <div className="mt-1.5 text-[13px] font-medium text-[#0F172A]">
                     {v.customerName}
                   </div>
-                  <div className="mt-2 flex items-center justify-between rounded-lg border border-[#F1F5F9] bg-[#F8FAFC] px-3 py-2">
-                    <div className="erp-numeric text-[12px] text-[#64748B]">
-                      {formatDate(v.createdAt)}
-                    </div>
+                  <div className="mt-2 flex items-center justify-end rounded-lg border border-[#F1F5F9] bg-[#F8FAFC] px-3 py-2">
                     <div className="text-right">
                       <div className="erp-numeric text-[13.5px] font-bold text-[#0F172A]">
                         {formatCurrency(v.totalAmount)}
@@ -495,7 +495,7 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[960px] border-collapse text-left">
+          <table className="w-full min-w-[860px] border-collapse text-left">
             <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
               <tr>
                 <th className="w-44 whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5">
@@ -506,9 +506,6 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                 </th>
                 <th className="min-w-[220px] border-r border-[#F1F5F9] px-3.5 py-2.5">
                   Khách hàng
-                </th>
-                <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5">
-                  Ngày lập
                 </th>
                 <th className="w-44 whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5 text-right">
                   Tổng số tiền
@@ -526,7 +523,7 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
               {paginatedVouchers.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={6}
                     className="py-14 text-center text-[13px] text-[#64748B]"
                   >
                     Không tìm thấy phiếu thanh toán / đặt cọc nào phù hợp.
@@ -561,6 +558,9 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                             </span>
                           )}
                         </div>
+                        <div className="erp-numeric mt-0.5 text-[11.5px] font-normal text-[#64748B]">
+                          Ngày lập: {formatDate(v.createdAt) || '—'}
+                        </div>
                       </td>
                       <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-center">
                         <span
@@ -573,9 +573,6 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                         <div className="line-clamp-1" title={v.customerName}>
                           {v.customerName}
                         </div>
-                      </td>
-                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-[12.5px] text-[#64748B]">
-                        {formatDate(v.createdAt)}
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right">
                         <div className="font-semibold text-[#0F172A]">

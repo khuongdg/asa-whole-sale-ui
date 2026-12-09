@@ -29,9 +29,11 @@ export const PRODUCT_CATALOG: CatalogProduct[] = [
   { id: 'prd-10', code: 'NS-CR10', name: 'Cà rốt Đà Lạt rửa sạch', unit: 'kg', defaultPrice: 16000 },
   { id: 'prd-11', code: 'NS-DL11', name: 'Dưa leo baby giống Nhật', unit: 'kg', defaultPrice: 22500 },
   { id: 'prd-12', code: 'NS-BD12', name: 'Bí đỏ hồ lô Đắk Nông', unit: 'kg', defaultPrice: 13500 },
-  { id: 'prd-13', code: 'TP-GA13', name: 'Gạo ST25 Sóc Trăng (túi 5kg)', unit: 'kg', defaultPrice: 31000 },
-  { id: 'prd-14', code: 'NS-NM14', name: 'Nấm đùi gà tươi đóng khay', unit: 'kg', defaultPrice: 54000 },
+  { id: 'prd-13', code: 'TP-GA13', name: 'Gạo ST25 Sóc Trăng (túi 5kg)', unit: 'túi', defaultPrice: 31000 },
+  { id: 'prd-14', code: 'NS-NM14', name: 'Nấm đùi gà tươi đóng khay', unit: 'khay', defaultPrice: 54000 },
   { id: 'prd-15', code: 'NS-CC15', name: 'Cà chua bi', unit: 'kg', defaultPrice: 12000 },
+  { id: 'prd-16', code: 'TP-MD16', name: 'Mật ong đóng chai', unit: 'chai', defaultPrice: 75000 },
+  { id: 'prd-17', code: 'TP-BS17', name: 'Bánh sấy đóng hộp', unit: 'hộp', defaultPrice: 42000 },
 ];
 
 export const EXPENSE_PRESETS: string[] = [
@@ -43,7 +45,26 @@ export const EXPENSE_PRESETS: string[] = [
   'Phụ cấp tài xế đường dài',
 ];
 
+const multiUnitShipment: Shipment = {
+  id: 'shp-15',
+  code: 'CX-261209-015',
+  licensePlate: '51D-260.15',
+  supplierId: 'sup-1',
+  supplierName: SUPPLIERS[0].name,
+  createdAt: '2026-12-09',
+  status: 'active',
+  items: [
+    { id: 'it-1501', productId: 'prd-01', code: 'NS-CC01', name: 'Cà chua Beef Đà Lạt loại 1', userCode: '', quantity: 750, importPrice: 24500, soldQty: 160, wasteQty: 30 },
+    { id: 'it-1502', productId: 'prd-13', code: 'TP-GA13', name: 'Gạo ST25 Sóc Trăng (túi 5kg)', userCode: '', quantity: 66, importPrice: 31000, soldQty: 20, wasteQty: 10 },
+    { id: 'it-1503', productId: 'prd-14', code: 'NS-NM14', name: 'Nấm đùi gà tươi đóng khay', userCode: '', quantity: 70, importPrice: 54000, soldQty: 24, wasteQty: 20 },
+    { id: 'it-1504', productId: 'prd-16', code: 'TP-MD16', name: 'Mật ong đóng chai', userCode: '', quantity: 48, importPrice: 75000, soldQty: 12, wasteQty: 5 },
+    { id: 'it-1505', productId: 'prd-17', code: 'TP-BS17', name: 'Bánh sấy đóng hộp', userCode: '', quantity: 32, importPrice: 42000, soldQty: 8, wasteQty: 3 },
+  ],
+  expenses: [],
+};
+
 export const INITIAL_SHIPMENTS: Shipment[] = [
+  multiUnitShipment,
   {
     id: 'shp-1',
     code: 'CX-261207-001',
@@ -288,6 +309,26 @@ export const CUSTOMERS: Customer[] = [
 ];
 
 export const INITIAL_SALES_ORDERS: SalesOrder[] = [
+  {
+    id: 'so-12',
+    code: 'BH 09122026AK',
+    saleDate: '2026-12-09',
+    customerId: 'cus-1',
+    customerName: 'Siêu thị Mini Mart An Khang',
+    status: 'completed',
+    items: multiUnitShipment.items.map((item) => ({
+      id: `soi-12-${item.id}`,
+      shipmentId: multiUnitShipment.id,
+      shipmentCode: multiUnitShipment.code,
+      supplierLabel: `${multiUnitShipment.code} / Cao Nguyên`,
+      shipmentItemId: item.id,
+      productId: item.productId,
+      productCode: item.code,
+      productName: item.name,
+      quantity: item.soldQty,
+      unitPrice: item.importPrice + 5000,
+    })),
+  },
   {
     id: 'so-1',
     code: 'BH 07122026AK',

@@ -13,7 +13,9 @@ import {
 } from 'lucide-react';
 import { CUSTOMERS } from '../data/mockData';
 import { PaymentVoucher, SalesOrder, SalesOrderStatus, Shipment } from '../types';
-import { formatCurrency, formatDate, formatNumber } from '../utils/format';
+import { getFormattedUnitTotals } from '../utils/productUnits';
+import { UnitTotals } from './UnitTotals';
+import { formatCurrency, formatDate } from '../utils/format';
 import { SalesOrderModal } from './SalesOrderModal';
 import { SearchableSelect } from './SearchableSelect';
 
@@ -43,12 +45,11 @@ const ORDER_STATUS_LABEL: Record<
 };
 
 function getOrderSummary(order: SalesOrder) {
-  const totalQty = order.items.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
   const totalAmount = order.items.reduce(
     (s, it) => s + (Number(it.quantity) || 0) * (Number(it.unitPrice) || 0),
     0
   );
-  return { totalQty, totalAmount };
+  return { totalAmount };
 }
 
 export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
@@ -292,11 +293,11 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                     </span>
                   </div>
 
-                  <div className="mt-1.5 text-[13px] font-medium text-[#0F172A]">
-                    {order.customerName}
-                  </div>
                   <div className="erp-numeric mt-0.5 text-[12px] text-[#64748B]">
                     Ngày bán: {formatDate(order.saleDate) || '—'}
+                  </div>
+                  <div className="mt-1.5 text-[13px] font-medium text-[#0F172A]">
+                    {order.customerName}
                   </div>
 
                   <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-lg border border-[#F1F5F9] bg-[#F8FAFC] p-2">
@@ -305,7 +306,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                         Tổng số lượng
                       </div>
                       <div className="erp-numeric text-[12.5px] font-medium text-[#0F172A]">
-                        {formatNumber(summary.totalQty)} kg
+                        <UnitTotals values={getFormattedUnitTotals(order.items, (item) => item.quantity)} />
                       </div>
                     </div>
                     <div className="text-right">
@@ -340,14 +341,11 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
         </div>
 
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[960px] border-collapse text-left">
+          <table className="w-full min-w-[860px] border-collapse text-left">
             <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
               <tr>
                 <th className="w-40 whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5">
                   Mã phiếu
-                </th>
-                <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5">
-                  Ngày bán
                 </th>
                 <th className="min-w-[220px] border-r border-[#F1F5F9] px-3.5 py-2.5">
                   Khách hàng
@@ -371,7 +369,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
               {paginatedOrders.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={6}
                     className="py-14 text-center text-[13px] text-[#64748B]"
                   >
                     Không tìm thấy phiếu bán hàng nào phù hợp với điều kiện lọc.
@@ -392,9 +390,9 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                         <span className="erp-code font-semibold text-[#1C3D7E]">
                           {order.code || '—'}
                         </span>
-                      </td>
-                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-[12.5px] text-[#64748B]">
-                        {formatDate(order.saleDate) || '—'}
+                        <div className="erp-numeric mt-0.5 text-[11.5px] font-normal text-[#64748B]">
+                          Ngày bán: {formatDate(order.saleDate) || '—'}
+                        </div>
                       </td>
                       <td className="border-r border-[#F1F5F9] px-3.5 py-1.5 font-medium text-[#0F172A]">
                         <div className="line-clamp-1" title={order.customerName}>
@@ -402,10 +400,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                         </div>
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
-                        {formatNumber(summary.totalQty)}{' '}
-                        <span className="text-[11.5px] font-normal text-[#94A3B8]">
-                          kg
-                        </span>
+                        <UnitTotals values={getFormattedUnitTotals(order.items, (item) => item.quantity)} />
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-semibold text-[#0F172A]">
                         {formatCurrency(summary.totalAmount)}

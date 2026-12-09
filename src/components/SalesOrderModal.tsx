@@ -16,6 +16,8 @@ import {
   SalesOrderStatus,
   Shipment,
 } from '../types';
+import { getFormattedUnitTotals, getProductUnit } from '../utils/productUnits';
+import { UnitTotals } from './UnitTotals';
 import {
   formatCurrency,
   formatDate,
@@ -138,16 +140,12 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
   }, [isOpen, isPickerOpen, onClose]);
 
   const totals = useMemo(() => {
-    const totalQty = items.reduce(
-      (sum, it) => sum + (Number(it.quantity) || 0),
-      0
-    );
     const totalAmount = items.reduce(
       (sum, it) =>
         sum + (Number(it.quantity) || 0) * (Number(it.unitPrice) || 0),
       0
     );
-    return { totalQty, totalAmount };
+    return { totalAmount };
   }, [items]);
 
   if (!isOpen) return null;
@@ -256,10 +254,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
         Tổng SL xuất
       </div>
       <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#0F172A] sm:text-[16px]">
-        {formatNumber(totals.totalQty)}{' '}
-        <span className="text-[11px] font-normal text-[#64748B] sm:text-[12px]">
-          kg
-        </span>
+        <UnitTotals values={getFormattedUnitTotals(items, (item) => item.quantity)} />
       </div>
     </div>
 
@@ -537,7 +532,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                               {item.productName}
                             </div>
                             <div className="erp-numeric mt-1 text-[11.5px] text-[#64748B]">
-                              SL tồn: {remainingStock === null ? '—' : `${formatNumber(remainingStock)} kg`}
+                              SL tồn: {remainingStock === null ? '—' : `${formatNumber(remainingStock)} ${getProductUnit(item.productId)}`}
                             </div>
                           </div>
                           {!isReadOnly && (
@@ -555,14 +550,15 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                         <div className="mt-2.5 grid grid-cols-2 gap-2">
                           <div>
                             <label className="mb-0.5 block text-[11px] font-medium text-[#64748B]">
-                              Số lượng (kg)
+                              Số lượng ({getProductUnit(item.productId)})
                             </label>
                             <input
                               type="number"
                               step="any"
                               min={0}
                               readOnly={isReadOnly}
-                              value={item.quantity}
+                              value={!isReadOnly && item.quantity === 0 ? '' : item.quantity}
+                              placeholder="0"
                               onChange={(e) =>
                                 updateItemField(
                                   item.id,
@@ -581,7 +577,8 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                               type="text"
                               inputMode="numeric"
                               readOnly={isReadOnly}
-                              value={formatNumber(item.unitPrice)}
+                              value={!isReadOnly && item.unitPrice === 0 ? '' : formatNumber(item.unitPrice)}
+                              placeholder="0"
                               onChange={(e) =>
                                 updateItemField(
                                   item.id,
@@ -624,10 +621,10 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                         Chuyến xe / Chủ hàng
                       </th>
                       <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        SL tồn (kg)
+                        SL tồn
                       </th>
                       <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        Số lượng (kg)
+                        Số lượng
                       </th>
                       <th className="w-36 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Đơn giá (₫)
@@ -680,7 +677,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                               {idx + 1}
                             </td>
                             <td className="erp-code whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-[12px] font-medium text-[#475569]">
-                              {item.productCode}
+                              {item.productCode} <span className="text-[#64748B]">· {getProductUnit(item.productId)}</span>
                             </td>
                             <td className="border-r border-[#F1F5F9] px-3 py-1.5 font-medium text-[#0F172A]">
                               {item.productName}
@@ -699,7 +696,8 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                                 step="any"
                                 min={0}
                                 readOnly={isReadOnly}
-                                value={item.quantity}
+                                value={!isReadOnly && item.quantity === 0 ? '' : item.quantity}
+                                placeholder="0"
                                 onChange={(e) =>
                                   updateItemField(
                                     item.id,
@@ -715,7 +713,8 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                                 type="text"
                                 inputMode="numeric"
                                 readOnly={isReadOnly}
-                                value={formatNumber(item.unitPrice)}
+                                value={!isReadOnly && item.unitPrice === 0 ? '' : formatNumber(item.unitPrice)}
+                                placeholder="0"
                                 onChange={(e) =>
                                   updateItemField(
                                     item.id,
@@ -756,10 +755,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                           TỔNG CỘNG
                         </td>
                         <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[13.5px] font-bold text-[#0F172A]">
-                          {formatNumber(totals.totalQty)}{' '}
-                          <span className="text-[11.5px] font-normal text-[#64748B]">
-                            kg
-                          </span>
+                          <UnitTotals values={getFormattedUnitTotals(items, (item) => item.quantity)} />
                         </td>
                         <td className="border-r border-[#F1F5F9]" />
                         <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[14px] font-bold text-[#0F172A]">
@@ -816,7 +812,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                 )}
               </section>
             )}
-            <div className={`grid gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:hidden ${hasSavedOrder ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            <div className="grid grid-cols-1 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:hidden">
               {summaryCards}
             </div>
           </div>
