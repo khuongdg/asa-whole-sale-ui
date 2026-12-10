@@ -510,7 +510,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         id: r.id.startsWith('alloc-round-') ? r.id : `alloc-round-${idx + 1}`,
         refType: 'sales_order',
         refId: 'payment-round',
-        refCode: r.label || `Đợt ${idx + 1}`,
+        refCode: r.label.trim() || `Đợt ${idx + 1}`,
         refDate: r.date || createdAt,
         originalAmount: 0,
         allocatedAmount: Number(r.amount) || 0,
@@ -546,53 +546,91 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
 
   const summaryCards = (
     <>
-      <div className="flex flex-col justify-center rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-        <div className="text-[11px] font-medium text-[#64748B] sm:text-[12px]">
+      <div className="flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl border-[#E2E8F0] bg-white px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3">
+        <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide text-[#64748B] sm:text-[12px]">
           {isExpense
             ? 'Tổng tiền chi'
             : `Tiền đơn hàng (${paymentSummary.selectedDocsCount})`}
         </div>
-        <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#0F172A] sm:text-[18px]">
+        <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold text-[#0F172A] sm:text-[18px]">
           {formatCurrency(paymentSummary.docsSelectedTotal)}
         </div>
       </div>
 
-      <div className="flex flex-col justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/70 px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-        <div className="text-[11px] font-medium text-[#1D4ED8] sm:text-[12px]">
+      <div className="flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl border-[#BFDBFE] bg-[#EFF6FF]/70 px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3">
+        <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide text-[#1D4ED8] sm:text-[12px]">
           Đối trừ cọc
         </div>
-        <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#2563EB] sm:text-[18px]">
+        <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold text-[#2563EB] sm:text-[18px]">
           {paymentSummary.depositOffsetTotal > 0
             ? `-${formatCurrency(paymentSummary.depositOffsetTotal)}`
             : formatCurrency(0)}
         </div>
       </div>
 
-      <div className="flex flex-col justify-center rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-        <div className="text-[11px] font-medium text-[#92400E] sm:text-[12px]">
-          Dư cọc tách DC mới
+      <div className="flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl border-[#FDE68A] bg-[#FFFBEB] px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3">
+        <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide text-[#92400E] sm:text-[12px]">
+          Dư cọc tách đặt cọc mới
         </div>
-        <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#B45309] sm:text-[18px]">
+        <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold text-[#B45309] sm:text-[18px]">
           {formatCurrency(paymentSummary.excessDeposit)}
         </div>
       </div>
 
       <div
-        className={`flex flex-col justify-center rounded-xl border px-3 py-2 shadow-xs sm:px-4 sm:py-3 ${
+        className={`flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3 ${
           isExpense
             ? 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]'
             : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
         }`}
       >
-        <div className="text-[11px] font-medium sm:text-[12px]">
+        <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide sm:text-[12px]">
           {isExpense ? 'Thực chi thêm' : 'Thực thu thêm'}
         </div>
-        <div className="erp-numeric mt-0.5 text-[14.5px] font-bold sm:text-[18px]">
+        <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold sm:text-[18px]">
           {formatCurrency(paymentSummary.actualCash)}
         </div>
       </div>
     </>
   );
+
+  const renderRoundName = (round: PaymentRound, index: number) => (
+    <input
+      type="text"
+      aria-label={`Tên đợt thanh toán ${index + 1}`}
+      readOnly={isReadOnly}
+      value={round.label}
+      placeholder={`Đợt ${index + 1}`}
+      onChange={(event) => updateRoundField(round.id, 'label', event.target.value)}
+      className="h-7 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 text-[12.5px] text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#3274B8] focus:outline-none read-only:hover:border-transparent"
+    />
+  );
+
+  const addRoundButton = !isReadOnly && (
+    <button
+      type="button"
+      onClick={handleAddRound}
+      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-3 text-[12.5px] font-semibold text-[#3274B8] transition-all hover:bg-[#3274B8] hover:text-white"
+    >
+      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+      Thêm dòng
+    </button>
+  );
+
+  const allocationGroups = [
+    {
+      key: 'deposits',
+      title: 'Phiếu đặt cọc',
+      rows: allocations.filter((row) => row.refType === 'deposit'),
+      noRows: 'Không có phiếu đặt cọc khả dụng.',
+    },
+    {
+      key: 'sales',
+      title: 'Phiếu bán hàng',
+      rows: allocations.filter((row) => row.refType !== 'deposit'),
+      noRows: 'Không có phiếu bán hàng cần thanh toán.',
+    },
+  ];
 
   return (
     <div
@@ -602,7 +640,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-in flex h-full max-h-full w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-auto"
+        className="animate-modal-in flex h-full max-h-full w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-[92dvh]"
       >
         {/* Modal Header */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white px-4 sm:px-6">
@@ -618,11 +656,13 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                       : 'TT'
                   } · ${voucher?.code}`}
             </h2>
-            <span
-              className={`hidden shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium sm:inline-flex ${badge.className}`}
-            >
-              {badge.label}
-            </span>
+            {mode !== 'create' && (
+              <span
+                className={`hidden shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium sm:inline-flex ${badge.className}`}
+              >
+                {badge.label}
+              </span>
+            )}
           </div>
 
           <button
@@ -683,15 +723,14 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
 
         <div
           id={`${tabId}-panel`}
-          ref={formBody}
           role="tabpanel"
           aria-labelledby={`${tabId}-tab-${type}`}
-          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-white"
+          className="flex min-h-0 flex-1 flex-col bg-white"
         >
           {/* PHẦN HEADER FORM */}
-          <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-3.5 sm:px-6 sm:py-4">
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
-            <div className="md:col-span-4">
+          <section className="relative z-10 shrink-0 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:px-6 sm:py-4">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-12 md:gap-3.5">
+            <div className="col-span-2 md:col-span-4">
               <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                 Khách hàng <span className="text-[#DC2626]">*</span>
               </label>
@@ -730,7 +769,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
               />
             </div>
 
-            <div className="md:col-span-4">
+            <div className="col-span-2 md:col-span-4">
               <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                 Mã phiếu
               </label>
@@ -741,7 +780,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                   placeholder="VD: TT 07/12/2026-01"
-                  className={`erp-code h-9 flex-1 border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium uppercase text-[#0F172A] transition-all focus:z-10 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155] ${
+                  className={`erp-code h-9 min-w-0 flex-1 border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium uppercase text-[#0F172A] transition-all focus:z-10 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155] ${
                     isReadOnly ? 'rounded-lg' : 'rounded-l-lg border-r-0'
                   }`}
                 />
@@ -759,7 +798,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
               </div>
             </div>
 
-            <div className="md:col-span-2">
+            <div className="min-w-0 max-md:col-start-2 max-md:row-start-2 md:col-span-2">
               <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                 Trạng thái
               </label>
@@ -783,7 +822,12 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
           </div>
         </section>
 
-          {/* NỘI DUNG ĐỘNG THEO LOẠI PHIẾU */}
+          {type !== 'deposit' && (
+            <div className="grid min-w-0 shrink-0 grid-cols-2 gap-x-1 gap-y-1.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-center sm:gap-3 sm:px-6 sm:py-3 lg:grid-cols-4">
+              {summaryCards}
+            </div>
+          )}
+          <div ref={formBody} className="min-h-0 flex-1 overflow-auto overscroll-contain">
           {type === 'deposit' ? (
             <section className="px-4 py-4 sm:px-6 sm:py-6">
               <div className="mx-auto max-w-[680px] space-y-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/50 p-4 sm:space-y-5 sm:p-6">
@@ -806,11 +850,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                           )
                         )
                       }
-                      className="erp-numeric h-12 w-full rounded-xl border border-[#CBD5E1] bg-white pl-4 pr-10 text-right text-[22px] font-bold text-[#2563EB] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC]"
+                      className="erp-numeric h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-right text-[22px] font-bold text-[#2563EB] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC]"
                     />
-                    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[16px] font-semibold text-[#64748B]">
-                      ₫
-                    </span>
                   </div>
 
                   {!isReadOnly && (
@@ -942,11 +983,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                             )
                           )
                         }
-                        className="erp-numeric h-12 w-full rounded-xl border border-[#CBD5E1] bg-white pl-4 pr-10 text-right text-[22px] font-bold text-[#EA580C] shadow-2xs transition-all focus:border-[#EA580C] focus:outline-none focus:ring-2 focus:ring-[#EA580C]/15 read-only:bg-[#F8FAFC]"
+                        className="erp-numeric h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-right text-[22px] font-bold text-[#EA580C] shadow-2xs transition-all focus:border-[#EA580C] focus:outline-none focus:ring-2 focus:ring-[#EA580C]/15 read-only:bg-[#F8FAFC]"
                       />
-                      <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[16px] font-semibold text-[#64748B]">
-                        ₫
-                      </span>
                     </div>
 
                     {!isReadOnly && (
@@ -1006,32 +1044,13 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
             </section>
           ) : (
             <section className="space-y-4 px-4 py-3.5 sm:px-6 sm:py-4">
-              {/* BẢNG 1: PHIẾU THANH TOÁN (NHIỀU ĐỢT) */}
               <div>
-                <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <h3 className="text-[11px] font-bold uppercase tracking-wide text-[#0F172A] sm:text-[12px] sm:tracking-wider">
-                      Phiếu thanh toán
-                    </h3>
-                    <span className="whitespace-nowrap rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-medium text-[#047857]">
-                      {paymentRounds.length} đợt
-                    </span>
-                  </div>
-                  {!isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={handleAddRound}
-                      aria-label="Thêm đợt thanh toán"
-                      className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2 text-[12px] font-semibold text-[#047857] transition-colors hover:bg-[#D1FAE5] sm:px-3"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Thêm đợt<span className="hidden sm:inline"> thanh toán</span></span>
-                    </button>
-                  )}
-                </div>
+                <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wide text-[#0F172A] sm:tracking-wider">
+                  Chứng từ thanh toán
+                </h3>
 
-                {/* Mobile Cards for Phiếu thanh toán */}
                 <div className="space-y-2 md:hidden">
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wide text-[#0F172A]">Phiếu thanh toán</h4>
                   {(() => {
                     let runningSum = paymentSummary.depositOffsetTotal;
                     return paymentRounds.map((r, idx) => {
@@ -1046,10 +1065,8 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                           className="rounded-xl border border-[#E2E8F0] bg-white p-3"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
-                                {r.label || `Đợt ${idx + 1}`}
-                              </span>
+                            <div className="flex min-w-0 items-center gap-2">
+                              {renderRoundName(r, idx)}
                               <input
                                 type="date"
                                 readOnly={isReadOnly}
@@ -1122,143 +1139,11 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                       );
                     });
                   })()}
-                </div>
-
-                {/* Desktop Table for Phiếu thanh toán */}
-                <div className="hidden overflow-x-auto rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
-                  <table className="w-full min-w-[900px] border-collapse text-left">
-                    <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                      <tr>
-                        <th className="w-12 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-center">
-                          STT
-                        </th>
-                        <th className="w-40 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
-                          Đợt thanh toán
-                        </th>
-                        <th className="w-36 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
-                          Ngày thanh toán
-                        </th>
-                        <th className="w-48 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                          Số tiền thanh toán
-                        </th>
-                        <th className="min-w-[200px] whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
-                          Note
-                        </th>
-                        <th className="w-44 whitespace-nowrap px-3 py-2.5 text-right">
-                          Chênh lệch
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
-                      {(() => {
-                        let runningSum = paymentSummary.depositOffsetTotal;
-                        return paymentRounds.map((r, idx) => {
-                          runningSum += Number(r.amount) || 0;
-                          const remainingAfter = Math.max(
-                            0,
-                            paymentSummary.docsSelectedTotal - runningSum
-                          );
-                          return (
-                            <tr
-                              key={r.id}
-                              className="bg-white transition-colors hover:bg-[#F8FAFC]"
-                            >
-                              <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-center text-[12.5px] text-[#64748B]">
-                                {idx + 1}
-                              </td>
-                              <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#047857]">
-                                    {r.label || `Đợt ${idx + 1}`}
-                                  </span>
-                                  {!isReadOnly && paymentRounds.length > 1 && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRemoveRound(r.id)}
-                                      className="rounded p-1 text-[#94A3B8] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
-                                      title="Xóa đợt thanh toán"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] p-1">
-                                <input
-                                  type="date"
-                                  readOnly={isReadOnly}
-                                  value={r.date}
-                                  onChange={(e) =>
-                                    updateRoundField(r.id, 'date', e.target.value)
-                                  }
-                                  className="erp-numeric h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none read-only:hover:border-transparent"
-                                />
-                              </td>
-                              <td className="border-r border-[#F1F5F9] p-1">
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  readOnly={isReadOnly}
-                                  value={!isReadOnly && r.amount === 0 ? '' : formatNumber(r.amount)}
-                                  placeholder="0"
-                                  onChange={(e) =>
-                                    updateRoundField(
-                                      r.id,
-                                      'amount',
-                                      Math.max(
-                                        0,
-                                        Number(e.target.value.replace(/\D/g, '')) ||
-                                          0
-                                      )
-                                    )
-                                  }
-                                  className="erp-numeric h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-[13px] font-semibold text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
-                                />
-                              </td>
-                              <td className="border-r border-[#F1F5F9] p-1">
-                                <input
-                                  type="text"
-                                  readOnly={isReadOnly}
-                                  value={r.note}
-                                  onChange={(e) =>
-                                    updateRoundField(r.id, 'note', e.target.value)
-                                  }
-                                  placeholder={
-                                    isReadOnly ? '-' : 'Nhập ghi chú đợt...'
-                                  }
-                                  className="h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
-                                />
-                              </td>
-                              <td className="erp-numeric whitespace-nowrap px-3 py-1.5 text-right text-[13px] font-medium text-[#0F172A]">
-                                {remainingAfter > 0 ? (
-                                  formatNumber(remainingAfter)
-                                ) : (
-                                  <span className="text-[#94A3B8]">-</span>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        });
-                      })()}
-                    </tbody>
-                  </table>
+                  {addRoundButton}
                 </div>
               </div>
 
-              {[
-                {
-                  key: 'deposits',
-                  title: 'Phiếu đặt cọc',
-                  rows: allocations.filter((row) => row.refType === 'deposit'),
-                  noRows: 'Không có phiếu đặt cọc khả dụng.',
-                },
-                {
-                  key: 'sales',
-                  title: 'Phiếu bán hàng',
-                  rows: allocations.filter((row) => row.refType !== 'deposit'),
-                  noRows: 'Không có phiếu bán hàng cần thanh toán.',
-                },
-              ].map(({ key, title, rows, noRows }) => {
+              {allocationGroups.map(({ key, title, rows, noRows }) => {
                 const isDepositTable = key === 'deposits';
                 const headingId = `payment-allocation-${key}`;
                 const emptyMessage = customerId
@@ -1266,11 +1151,11 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                   : 'Chọn khách hàng để xem chứng từ.';
 
                 return (
-                  <section key={key} aria-labelledby={headingId}>
+                  <section key={key} aria-labelledby={headingId} className="md:hidden">
                     <div className="mb-2.5 flex items-center gap-2">
-                      <h3 id={headingId} className="text-[12px] font-bold uppercase tracking-wider text-[#0F172A]">
+                      <h4 id={headingId} className="text-[11px] font-semibold uppercase tracking-wide text-[#0F172A]">
                         {title}
-                      </h3>
+                      </h4>
                       <span className="whitespace-nowrap rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#475569]">
                         {rows.length} phiếu
                       </span>
@@ -1279,7 +1164,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                     {/* Mobile Allocation Card List */}
                     <div className="space-y-2.5 md:hidden">
                       {rows.length === 0 ? (
-                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/50 px-4 py-8 text-center text-[13px] text-[#64748B]">
+                        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/50 px-4 py-2 text-center text-[13px] text-[#64748B]">
                           {emptyMessage}
                         </div>
                       ) : (
@@ -1354,7 +1239,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                     <div className="erp-numeric mt-1 text-[13px] font-bold text-[#2563EB]">
                                       {al.selected
                                         ? formatCurrency(al.allocatedAmount)
-                                        : '0 ₫'}
+                                        : '0'}
                                     </div>
                                   ) : (
                                     <input
@@ -1398,176 +1283,265 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                       )}
                     </div>
 
-                    {/* Desktop Table */}
-                    <div className="hidden overflow-x-auto rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
-                      <table aria-labelledby={headingId} className="w-full min-w-[960px] border-collapse text-left">
-                        <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                          <tr>
-                            <th className="w-12 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-center">
-                              STT
-                            </th>
-                            <th className="w-56 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
-                              {isDepositTable ? 'Mã phiếu đặt cọc' : 'Mã chứng từ'}
-                            </th>
-                            <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
-                              {isDepositTable ? 'Ngày đặt cọc' : 'Ngày bán'}
-                            </th>
-                            <th className="w-40 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                              {isDepositTable ? 'Tiền đặt cọc' : 'Tổng tiền bán'}
-                            </th>
-                            <th className="w-44 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                              {isDepositTable ? 'Tiền cọc đối trừ' : 'Số tiền thanh toán'}
-                            </th>
-                            <th className="w-16 whitespace-nowrap border-r border-[#F1F5F9] px-2 py-2.5 text-center">
-                              Chọn
-                            </th>
-                            <th className="min-w-[180px] whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
-                              Ghi chú
-                            </th>
-                            {!isDepositTable && (
-                              <th className="w-32 whitespace-nowrap px-3 py-2.5 text-center">
-                                Chênh lệch
-                              </th>
-                            )}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
-                          {rows.length === 0 ? (
-                            <tr>
-                              <td
-                                colSpan={isDepositTable ? 7 : 8}
-                                className="bg-[#F8FAFC]/50 py-12 text-center text-[#64748B]"
-                              >
-                                {emptyMessage}
-                              </td>
-                            </tr>
-                          ) : (
-                            rows.map((al, idx) => {
-                              const diff =
-                                isDepositTable || al.originalAmount === 0
-                                  ? 0
-                                  : al.selected
-                                  ? al.originalAmount -
-                                    (Number(al.allocatedAmount) || 0)
-                                  : 0;
 
-                              return (
-                                <tr
-                                  key={al.id}
-                                  className={`transition-colors ${
-                                    !al.selected
-                                      ? 'bg-[#F8FAFC]/60 opacity-65'
-                                      : isDepositTable
-                                      ? 'bg-[#EFF6FF]/45 hover:bg-[#EFF6FF]/75'
-                                      : 'bg-white hover:bg-[#F8FAFC]'
-                                  }`}
-                                >
-                                  <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-center text-[12.5px] text-[#64748B]">
-                                    {idx + 1}
-                                  </td>
-                                  <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5">
-                                    <div className="flex items-center gap-2">
-                                      <span
-                                        className={`erp-code font-semibold ${
-                                          isDepositTable
-                                            ? 'text-[#1C3D7E]'
-                                            : 'text-[#059669]'
-                                        }`}
-                                      >
-                                        {al.refCode}
-                                      </span>
-                                    </div>
-                                  </td>
-                                  <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-[12.5px] text-[#64748B]">
-                                    {formatDate(al.refDate)}
-                                  </td>
-                                  <td
-                                    className={`erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-right font-medium ${
-                                      isDepositTable
-                                        ? 'text-[#2563EB]'
-                                        : 'text-[#0F172A]'
-                                    }`}
-                                  >
-                                    {formatCurrency(al.originalAmount)}
-                                  </td>
-                                  <td className="border-r border-[#F1F5F9] p-1">
-                                    {isDepositTable ? (
-                                      <div className="erp-numeric px-2 py-1 text-right text-[13px] font-semibold text-[#2563EB]">
-                                        {al.selected
-                                          ? formatCurrency(al.allocatedAmount)
-                                          : '0 ₫'}
-                                      </div>
-                                    ) : (
-                                      <input
-                                        type="text"
-                                        inputMode="numeric"
-                                        readOnly={isReadOnly}
-                                        value={!isReadOnly && al.allocatedAmount === 0 ? '' : formatNumber(al.allocatedAmount)}
-                                        placeholder="0"
-                                        onChange={(e) =>
-                                          updateAllocationAmount(
-                                            al.id,
-                                            e.target.value.replace(/\D/g, '')
-                                          )
-                                        }
-                                        className="erp-numeric h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-[13px] font-semibold text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
-                                      />
-                                    )}
-                                  </td>
-                                  <td className="border-r border-[#F1F5F9] px-2 py-1.5 text-center">
-                                    <input
-                                      type="checkbox"
-                                      aria-label={`Chọn ${al.refCode}`}
-                                      disabled={isReadOnly}
-                                      checked={al.selected}
-                                      onChange={() => toggleAllocation(al.id)}
-                                      className={`h-4 w-4 cursor-pointer rounded border-[#CBD5E1] disabled:cursor-default ${
-                                        isDepositTable
-                                          ? 'accent-[#2563EB]'
-                                          : 'accent-[#059669]'
-                                      }`}
-                                    />
-                                  </td>
-                                  <td className="border-r border-[#F1F5F9] p-1">
-                                    <input
-                                      type="text"
-                                      readOnly={isReadOnly}
-                                      value={al.note}
-                                      onChange={(e) =>
-                                        updateAllocationNote(al.id, e.target.value)
-                                      }
-                                      placeholder={
-                                        isReadOnly ? '-' : 'Nhập ghi chú...'
-                                      }
-                                      className="h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
-                                    />
-                                  </td>
-                                  {!isDepositTable && (
-                                    <td className="erp-numeric whitespace-nowrap px-3 py-1.5 text-center text-[13px] font-medium text-[#0F172A]">
-                                      {diff === 0 ? (
-                                        <span className="text-[#94A3B8]">-</span>
-                                      ) : (
-                                        formatNumber(diff)
-                                      )}
-                                    </td>
-                                  )}
-                                </tr>
-                              );
-                            })
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
                   </section>
                 );
               })}
+              <div className="hidden overflow-x-auto rounded-xl border border-[#E2E8F0] md:block">
+                <table aria-label="Chứng từ thanh toán" className="w-full min-w-[900px] border-collapse text-left">
+                  <thead className="bg-[#F8FAFC] text-[11px] uppercase tracking-wider text-[#64748B]">
+                    <tr>
+                      <th scope="col" className="w-12 px-3 py-2.5 text-center">STT</th>
+                      <th scope="col" className="w-48 px-3 py-2.5">Mã chứng từ / Đợt</th>
+                      <th scope="col" className="w-36 px-3 py-2.5">Ngày</th>
+                      <th scope="col" className="w-32 px-3 py-2.5 text-right">Tổng tiền</th>
+                      <th scope="col" className="w-44 px-3 py-2.5 text-right">Thanh toán / Đối trừ</th>
+                      <th scope="col" className="w-16 px-2 py-2.5 text-center">Chọn</th>
+                      <th scope="col" className="min-w-[140px] px-3 py-2.5">Ghi chú</th>
+                      <th scope="col" className="w-32 px-3 py-2.5 text-center">Chênh lệch</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
+                    <tr><th colSpan={8} scope="rowgroup" className="bg-[#F1F5F9] px-3 py-2 text-xs text-[#334155]">Phiếu thanh toán</th></tr>
+                    {(() => {
+                      let runningSum = paymentSummary.depositOffsetTotal;
+                      return paymentRounds.map((r, idx) => {
+                        runningSum += Number(r.amount) || 0;
+                        const remainingAfter = Math.max(
+                          0,
+                          paymentSummary.docsSelectedTotal - runningSum
+                        );
+                        return (
+                          <tr
+                            key={r.id}
+                            className="bg-white transition-colors hover:bg-[#F8FAFC]"
+                          >
+                            <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-center text-[12.5px] text-[#64748B]">
+                              {idx + 1}
+                            </td>
+                            <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                {renderRoundName(r, idx)}
+                                {!isReadOnly && paymentRounds.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveRound(r.id)}
+                                    className="rounded p-1 text-[#94A3B8] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                                    title="Xóa đợt thanh toán"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                            <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] p-1">
+                              <input
+                                type="date"
+                                readOnly={isReadOnly}
+                                value={r.date}
+                                onChange={(e) =>
+                                  updateRoundField(r.id, 'date', e.target.value)
+                                }
+                                className="erp-numeric h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none read-only:hover:border-transparent"
+                              />
+                            </td>
+                            <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 text-right font-medium text-[#0F172A]">
+                              {formatCurrency(paymentSummary.docsSelectedTotal)}
+                            </td>
+                            <td className="border-r border-[#F1F5F9] p-1">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                readOnly={isReadOnly}
+                                value={!isReadOnly && r.amount === 0 ? '' : formatNumber(r.amount)}
+                                placeholder="0"
+                                onChange={(e) =>
+                                  updateRoundField(
+                                    r.id,
+                                    'amount',
+                                    Math.max(
+                                      0,
+                                      Number(e.target.value.replace(/\D/g, '')) ||
+                                        0
+                                    )
+                                  )
+                                }
+                                className="erp-numeric h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-[13px] font-semibold text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
+                              />
+                            </td>
+                            <td className="border-r border-[#F1F5F9] text-center text-[#94A3B8]">—</td>
+                            <td className="border-r border-[#F1F5F9] p-1">
+                              <input
+                                type="text"
+                                readOnly={isReadOnly}
+                                value={r.note}
+                                onChange={(e) =>
+                                  updateRoundField(r.id, 'note', e.target.value)
+                                }
+                                placeholder={
+                                  isReadOnly ? '-' : 'Nhập ghi chú đợt...'
+                                }
+                                className="h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
+                              />
+                            </td>
+                            <td className="erp-numeric whitespace-nowrap px-3 py-1.5 text-right text-[13px] font-medium text-[#0F172A]">
+                              {remainingAfter > 0 ? (
+                                formatNumber(remainingAfter)
+                              ) : (
+                                <span className="text-[#94A3B8]">-</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      });
+                    })()}
+                    {!isReadOnly && (
+                      <tr>
+                        <td colSpan={8} className="px-3 py-2">
+                          {addRoundButton}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                  {allocationGroups.map(({ key, title, rows, noRows }) => {
+                    const isDepositTable = key === 'deposits';
+                    const emptyMessage = customerId ? noRows : 'Chọn khách hàng để xem chứng từ.';
+                    return (
+                      <tbody key={key} className="divide-y divide-[#F1F5F9] text-[13px]">
+                        <tr><th colSpan={8} scope="rowgroup" className="bg-[#F1F5F9] px-3 py-2 text-xs text-[#334155]">{title} <span className="font-normal text-[#64748B]">({rows.length})</span></th></tr>
+                        {rows.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={8}
+                              className="bg-[#F8FAFC]/50 px-3 py-2 text-center text-[#64748B]"
+                            >
+                              {emptyMessage}
+                            </td>
+                          </tr>
+                        ) : (
+                          rows.map((al, idx) => {
+                            const diff =
+                              isDepositTable || al.originalAmount === 0
+                                ? 0
+                                : al.selected
+                                ? al.originalAmount -
+                                  (Number(al.allocatedAmount) || 0)
+                                : 0;
+
+                            return (
+                              <tr
+                                key={al.id}
+                                className={`transition-colors ${
+                                  !al.selected
+                                    ? 'bg-[#F8FAFC]/60 opacity-65'
+                                    : isDepositTable
+                                    ? 'bg-[#EFF6FF]/45 hover:bg-[#EFF6FF]/75'
+                                    : 'bg-white hover:bg-[#F8FAFC]'
+                                }`}
+                              >
+                                <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-center text-[12.5px] text-[#64748B]">
+                                  {idx + 1}
+                                </td>
+                                <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5">
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={`erp-code font-semibold ${
+                                        isDepositTable
+                                          ? 'text-[#1C3D7E]'
+                                          : 'text-[#059669]'
+                                      }`}
+                                    >
+                                      {al.refCode}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-[12.5px] text-[#64748B]">
+                                  {formatDate(al.refDate)}
+                                </td>
+                                <td
+                                  className={`erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-right font-medium ${
+                                    isDepositTable
+                                      ? 'text-[#2563EB]'
+                                      : 'text-[#0F172A]'
+                                  }`}
+                                >
+                                  {formatCurrency(al.originalAmount)}
+                                </td>
+                                <td className="border-r border-[#F1F5F9] p-1">
+                                  {isDepositTable ? (
+                                    <div className="erp-numeric px-2 py-1 text-right text-[13px] font-semibold text-[#2563EB]">
+                                      {al.selected
+                                        ? formatCurrency(al.allocatedAmount)
+                                        : '0'}
+                                    </div>
+                                  ) : (
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      readOnly={isReadOnly}
+                                      value={!isReadOnly && al.allocatedAmount === 0 ? '' : formatNumber(al.allocatedAmount)}
+                                      placeholder="0"
+                                      onChange={(e) =>
+                                        updateAllocationAmount(
+                                          al.id,
+                                          e.target.value.replace(/\D/g, '')
+                                        )
+                                      }
+                                      className="erp-numeric h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-[13px] font-semibold text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
+                                    />
+                                  )}
+                                </td>
+                                <td className="border-r border-[#F1F5F9] px-2 py-1.5 text-center">
+                                  <input
+                                    type="checkbox"
+                                    aria-label={`Chọn ${al.refCode}`}
+                                    disabled={isReadOnly}
+                                    checked={al.selected}
+                                    onChange={() => toggleAllocation(al.id)}
+                                    className={`h-4 w-4 cursor-pointer rounded border-[#CBD5E1] disabled:cursor-default ${
+                                      isDepositTable
+                                        ? 'accent-[#2563EB]'
+                                        : 'accent-[#059669]'
+                                    }`}
+                                  />
+                                </td>
+                                <td className="border-r border-[#F1F5F9] p-1">
+                                  <input
+                                    type="text"
+                                    readOnly={isReadOnly}
+                                    value={al.note}
+                                    onChange={(e) =>
+                                      updateAllocationNote(al.id, e.target.value)
+                                    }
+                                    placeholder={
+                                      isReadOnly ? '-' : 'Nhập ghi chú...'
+                                    }
+                                    className="h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
+                                  />
+                                </td>
+                                {isDepositTable ? (
+                                  <td className="px-3 text-center text-[#94A3B8]">—</td>
+                                ) : (
+                                  <td className="erp-numeric whitespace-nowrap px-3 py-1.5 text-center text-[13px] font-medium text-[#0F172A]">
+                                    {diff === 0 ? (
+                                      <span className="text-[#94A3B8]">-</span>
+                                    ) : (
+                                      formatNumber(diff)
+                                    )}
+                                  </td>
+                                )}
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    );
+                  })}
+                </table>
+              </div>
             </section>
           )}
-          {type !== 'deposit' && (
-            <div className="grid grid-cols-1 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-center sm:hidden">
-              {summaryCards}
-            </div>
-          )}
+          </div>
         </div>
 
         {/* FOOTER SUMMARY CARDS & ACTIONS */}
@@ -1602,41 +1576,35 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
               )}
             </div>
           ) : (
-            <>
-              <div className="hidden min-w-0 flex-1 grid-cols-2 gap-3 sm:grid lg:grid-cols-4">
-                {summaryCards}
-              </div>
-
-              <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
-                {isReadOnly ? (
+            <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5 lg:ml-auto">
+              {isReadOnly ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="h-9.5 w-full cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-5 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:w-auto sm:min-w-[110px]"
+                >
+                  Đóng
+                </button>
+              ) : (
+                <>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="h-9.5 w-full cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-5 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:w-auto sm:min-w-[110px]"
+                    className="h-9.5 flex-1 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:flex-initial sm:px-5"
                   >
-                    Đóng
+                    Hủy
                   </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="h-9.5 flex-1 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:flex-initial sm:px-5"
-                    >
-                      Hủy
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSaveDisabled}
-                      className="flex h-9.5 flex-[2] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[144px] sm:flex-initial sm:px-5"
-                    >
-                      <Check className="h-4 w-4" />
-                      {mode === 'create' ? 'Lưu phiếu' : 'Cập nhật'}
-                    </button>
-                  </>
-                )}
-              </div>
-            </>
+                  <button
+                    type="submit"
+                    disabled={isSaveDisabled}
+                    className="flex h-9.5 flex-[2] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[144px] sm:flex-initial sm:px-5"
+                  >
+                    <Check className="h-4 w-4" />
+                    {mode === 'create' ? 'Lưu phiếu' : 'Cập nhật'}
+                  </button>
+                </>
+              )}
+            </div>
           )}
         </div>
       </form>

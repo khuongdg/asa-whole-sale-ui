@@ -13,7 +13,7 @@ export function formatDate(isoDate: string): string {
 }
 
 export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('vi-VN').format(Math.round(value)) + ' ₫';
+  return formatNumber(value);
 }
 
 export function generateShipmentCode(existingCount: number): string {

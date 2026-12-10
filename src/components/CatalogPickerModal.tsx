@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, PackagePlus, Search, X } from 'lucide-react';
 import { CatalogProduct, ShipmentItem } from '../types';
+import { formatNumber } from '../utils/format';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface CatalogPickerModalProps {
@@ -12,6 +13,8 @@ interface CatalogPickerModalProps {
   onConfirm: (selectedItems: ShipmentItem[]) => void;
 }
 
+type ItemInputs = Pick<ShipmentItem, 'quantity' | 'importPrice'>;
+
 export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
   isOpen,
   products,
@@ -22,6 +25,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [checkedProducts, setCheckedProducts] = useState<Record<string, boolean>>({});
+  const [draftInputs, setDraftInputs] = useState<Record<string, ItemInputs>>({});
   const searchInputRef = useRef<HTMLInputElement>(null);
   useBodyScrollLock(isOpen);
 
@@ -33,6 +37,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setSearch('');
+    setDraftInputs({});
     setCheckedProducts(allowRemoveExisting
       ? Object.fromEntries(existingProductIds.map((id) => [id, true]))
       : {});
@@ -89,6 +94,42 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
     });
   };
 
+  const getInputs = (product: CatalogProduct): ItemInputs => {
+    const existing = existingItems.find((item) => item.productId === product.id);
+    return draftInputs[product.id] ?? {
+      quantity: existing?.quantity ?? 0,
+      importPrice: existing?.importPrice ?? product.defaultPrice,
+    };
+  };
+
+  const renderInput = (product: CatalogProduct, field: keyof ItemInputs, disabled: boolean) => {
+    const value = getInputs(product)[field];
+    const isQuantity = field === 'quantity';
+
+    return (
+      <input
+        type={isQuantity ? 'number' : 'text'}
+        inputMode={isQuantity ? 'decimal' : 'numeric'}
+        min={isQuantity ? 0 : undefined}
+        step={isQuantity ? 'any' : undefined}
+        value={value === 0 ? '' : isQuantity ? value : formatNumber(value)}
+        placeholder="0"
+        aria-label={`${isQuantity ? 'Số lượng' : 'Giá nhập'} ${product.name}`}
+        disabled={disabled}
+        onChange={(event) => {
+          const rawValue = event.target.value;
+          const amount = Math.max(0, Number(isQuantity ? rawValue : rawValue.replace(/\D/g, '')) || 0);
+          setDraftInputs((previous) => ({
+            ...previous,
+            [product.id]: { ...getInputs(product), ...previous[product.id], [field]: amount },
+          }));
+          setCheckedProducts((previous) => ({ ...previous, [product.id]: true }));
+        }}
+        className="erp-numeric h-8 w-full min-w-0 rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-1 focus:ring-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#F8FAFC]"
+      />
+    );
+  };
+
   const handleConfirm = () => {
     const selectedItems: ShipmentItem[] = products
       .filter((p) => !existingProductIds.includes(p.id) && checkedProducts[p.id])
@@ -98,8 +139,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
         code: p.code,
         name: p.name,
         userCode: '',
-        quantity: 0,
-        importPrice: p.defaultPrice,
+        ...getInputs(p),
         soldQty: 0,
         wasteQty: 0,
       }));
@@ -108,7 +148,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
       const catalogIds = new Set(products.map((product) => product.id));
       const retainedItems = existingItems.filter((item) =>
         checkedProducts[item.productId] || !catalogIds.has(item.productId)
-      );
+      ).map((item) => ({ ...item, ...draftInputs[item.productId] }));
       onConfirm([...retainedItems, ...selectedItems]);
     } else if (selectedItems.length > 0) {
       onConfirm(selectedItems);
@@ -122,7 +162,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="animate-modal-in flex max-h-full w-full max-w-[720px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86dvh]"
+        className="animate-modal-in flex max-h-full w-full max-w-[840px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -211,6 +251,16 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                       </span>
                       <span className="shrink-0 text-[12px] text-[#64748B]">{product.unit}</span>
                     </label>
+                    <div className="mt-2 grid grid-cols-2 gap-2 pl-6">
+                      <label className="text-[11px] font-medium text-[#64748B]">
+                        Số lượng
+                        {renderInput(product, 'quantity', alreadyInTable)}
+                      </label>
+                      <label className="text-[11px] font-medium text-[#64748B]">
+                        Giá nhập
+                        {renderInput(product, 'importPrice', alreadyInTable)}
+                      </label>
+                    </div>
                   </div>
                 );
               })
@@ -235,14 +285,16 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                 <th className="min-w-[200px] whitespace-nowrap px-3 py-2.5">
                   Tên hàng hóa
                 </th>
-                <th className="w-24 whitespace-nowrap px-3 py-2.5">Đơn vị</th>
+                <th className="w-20 whitespace-nowrap px-3 py-2.5">Đơn vị</th>
+                <th className="w-28 whitespace-nowrap px-3 py-2.5 text-right">Số lượng</th>
+                <th className="w-32 whitespace-nowrap px-3 py-2.5 text-right">Giá nhập</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
               {filteredProducts.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={4}
+                    colSpan={6}
                     className="py-12 text-center text-[13px] text-[#64748B]"
                   >
                     Không tìm thấy mặt hàng nào khớp với từ khóa "{search}"
@@ -293,6 +345,8 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                         </span>
                       </td>
                       <td className="px-3 py-1.5 text-[#64748B]">{product.unit}</td>
+                      <td className="px-3 py-1.5">{renderInput(product, 'quantity', alreadyInTable)}</td>
+                      <td className="px-3 py-1.5">{renderInput(product, 'importPrice', alreadyInTable)}</td>
                     </tr>
                   );
                 })

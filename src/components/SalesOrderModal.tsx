@@ -16,8 +16,7 @@ import {
   SalesOrderStatus,
   Shipment,
 } from '../types';
-import { getFormattedUnitTotals, getProductUnit } from '../utils/productUnits';
-import { UnitTotals } from './UnitTotals';
+import { getProductUnit } from '../utils/productUnits';
 import {
   formatCurrency,
   formatDate,
@@ -145,7 +144,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
         sum + (Number(it.quantity) || 0) * (Number(it.unitPrice) || 0),
       0
     );
-    return { totalAmount };
+    return { totalAmount, totalQty: items.reduce((sum, item) => sum + item.quantity, 0) };
   }, [items]);
 
   if (!isOpen) return null;
@@ -247,20 +246,47 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
 
   const badge = ORDER_STATUS_BADGE[status];
 
+  const addItemsButton = (
+    <button
+      type="button"
+      onClick={() => setIsPickerOpen(true)}
+      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-3 text-[12px] font-semibold text-[#3274B8] transition-all hover:bg-[#3274B8] hover:text-white sm:px-3.5 sm:text-[12.5px]"
+    >
+      <Plus className="h-3.5 w-3.5" />
+      Thêm từ chuyến xe
+    </button>
+  );
+
+  const emptyItemsArea = isReadOnly ? (
+    <div className="bg-[#F8FAFC]/50 px-4 py-10 text-center text-[13px] text-[#64748B]">
+      Chưa có hàng hóa xuất bán.
+    </div>
+  ) : (
+    <button
+      type="button"
+      onClick={() => setIsPickerOpen(true)}
+      aria-haspopup="dialog"
+      className="flex min-h-32 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-4 text-[13px] font-semibold text-[#475569] transition-colors hover:border-[#3274B8] hover:bg-[#EFF6FF] hover:text-[#3274B8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3274B8]"
+    >
+      <Plus className="size-5" aria-hidden="true" />
+      Thêm từ chuyến xe
+    </button>
+  );
+
   const summaryCards = (
     <>
     <div className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] sm:text-[11px]">
-        Tổng SL xuất
+        Tổng số lượng
       </div>
       <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#0F172A] sm:text-[16px]">
-        <UnitTotals values={getFormattedUnitTotals(items, (item) => item.quantity)} />
+        {totals.totalQty.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
       </div>
     </div>
 
     <div className="flex flex-col items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 px-3 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
-        Tổng tiền bán
+        Tổng tiền
       </div>
       <div className="erp-numeric mt-0.5 text-[14.5px] font-bold tracking-tight text-[#2563EB] sm:text-[17px]">
         {formatCurrency(totals.totalAmount)}
@@ -289,7 +315,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
         <form
           onSubmit={handleSubmit}
           onClick={(e) => e.stopPropagation()}
-          className="animate-modal-in flex h-full max-h-full w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-auto"
+          className="animate-modal-in flex h-full max-h-full w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-[92dvh]"
         >
           {/* Modal Header */}
           <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white px-4 py-2 sm:h-14 sm:px-6 sm:py-0">
@@ -303,11 +329,13 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                     ? 'Tạo phiếu bán hàng mới'
                     : order?.code ? `Phiếu bán · ${order.code}` : 'Phiếu bán'}
                 </h2>
-                <span
-                  className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-medium sm:gap-1.5 sm:px-2 sm:text-[11px] ${badge.className}`}
-                >
-                  {badge.label}
-                </span>
+                {mode !== 'create' && (
+                  <span
+                    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-medium sm:gap-1.5 sm:px-2 sm:text-[11px] ${badge.className}`}
+                  >
+                    {badge.label}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -329,15 +357,14 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
             </div>
           )}
 
-          {/* Scrollable Body */}
-          <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-white">
+          <div className="flex min-h-0 flex-1 flex-col bg-white">
             {/* PHẦN 1: THÔNG TIN CHUNG */}
-            <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-3.5 sm:px-6 sm:py-4">
+            <section className="shrink-0 border-b border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-2 sm:px-6 sm:py-4">
               <h3 className="mb-3 text-[12.5px] font-bold uppercase tracking-wider text-[#0F172A]">
                 Thông tin chung
               </h3>
 
-              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-12 md:gap-3.5">
                 <div className="md:col-span-4">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Khách hàng <span className="text-[#DC2626]">*</span>
@@ -429,8 +456,12 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
               </div>
             </section>
 
-            {hasSavedOrder && (
-              <div role="tablist" aria-label="Chi tiết phiếu bán hàng" className="flex flex-wrap gap-x-4 border-b border-[#E2E8F0] px-4 sm:gap-x-6 sm:px-6">
+            <div className={`grid shrink-0 gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 sm:px-6 sm:py-3 ${hasSavedOrder ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              {summaryCards}
+            </div>
+
+            {hasSavedOrder ? (
+              <div role="tablist" aria-label="Chi tiết phiếu bán hàng" className="flex shrink-0 flex-wrap gap-x-4 border-b border-[#E2E8F0] px-4 sm:gap-x-6 sm:px-6">
                 {detailTabs.map(({ id, label }, index) => (
                   <button
                     key={id}
@@ -455,6 +486,11 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                   </button>
                 ))}
               </div>
+            ) : (
+              <div className="flex shrink-0 items-center gap-2 border-b border-[#E2E8F0] px-4 py-2 sm:px-6">
+                <h3 className="text-[12px] font-bold text-[#0F172A]">Chi tiết hàng hóa</h3>
+                <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] text-[#475569]">{items.length} dòng</span>
+              </div>
             )}
 
             <section
@@ -464,46 +500,12 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
               hidden={hasSavedOrder && activeTab !== 'items'}
               tabIndex={hasSavedOrder ? 0 : undefined}
               onInvalid={() => setActiveTab('items')}
-              className="px-4 py-3.5 sm:px-6 sm:py-4"
+              className="min-h-0 flex-1 flex-col px-4 py-3.5 sm:px-6 sm:py-4 [&:not([hidden])]:flex"
             >
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  {!hasSavedOrder && (
-                    <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#0F172A] sm:text-[12.5px]">
-                      Chi tiết hàng hóa xuất bán
-                    </h3>
-                  )}
-                  <span className="whitespace-nowrap rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#475569]">
-                    {items.length} dòng
-                  </span>
-                </div>
-                {!isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={() => setIsPickerOpen(true)}
-                    className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 text-[12px] font-semibold text-[#1D4ED8] transition-all hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white sm:px-3.5 sm:text-[12.5px]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Thêm từ chuyến xe
-                  </button>
-                )}
-              </div>
-
               {/* Mobile Card List */}
-              <div className="space-y-2.5 md:hidden">
+              <div className="min-h-0 space-y-2.5 overflow-y-auto overscroll-contain md:hidden">
                 {items.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC]/50 px-4 py-8 text-center text-[13px] text-[#64748B]">
-                    Chưa có hàng hóa xuất bán.{' '}
-                    {!isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={() => setIsPickerOpen(true)}
-                        className="cursor-pointer font-semibold text-[#2563EB] underline-offset-2 hover:underline"
-                      >
-                        + Thêm từ chuyến xe
-                      </button>
-                    )}
-                  </div>
+                  emptyItemsArea
                 ) : (
                   items.map((item, idx) => {
                     const remainingStock = getRemainingStock(item);
@@ -571,7 +573,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                           </div>
                           <div>
                             <label className="mb-0.5 block text-[11px] font-medium text-[#64748B]">
-                              Đơn giá (₫)
+                              Đơn giá
                             </label>
                             <input
                               type="text"
@@ -604,9 +606,9 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
               </div>
 
               {/* Desktop Table */}
-              <div className="hidden overflow-x-auto rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
+              <div className="hidden min-h-0 overflow-auto overscroll-contain rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
                 <table className="w-full min-w-[960px] border-collapse text-left">
-                  <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                     <tr>
                       <th className="w-12 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-center">
                         STT
@@ -627,10 +629,10 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                         Số lượng
                       </th>
                       <th className="w-36 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        Đơn giá (₫)
+                        Đơn giá
                       </th>
                       <th className="w-40 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        Thành tiền (₫)
+                        Thành tiền
                       </th>
                       {!isReadOnly && (
                         <th className="w-12 whitespace-nowrap px-2 py-2.5 text-center">
@@ -644,22 +646,9 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                       <tr>
                         <td
                           colSpan={isReadOnly ? 8 : 9}
-                          className="bg-[#F8FAFC]/50 py-12 text-center text-[#64748B]"
+                          className="p-0"
                         >
-                          Chưa có hàng hóa xuất bán.{' '}
-                          {!isReadOnly && (
-                            <>
-                              Bấm{' '}
-                              <button
-                                type="button"
-                                onClick={() => setIsPickerOpen(true)}
-                                className="cursor-pointer font-semibold text-[#2563EB] underline-offset-2 hover:underline"
-                              >
-                                + Thêm hàng hóa từ chuyến xe
-                              </button>{' '}
-                              để chọn lô hàng tồn.
-                            </>
-                          )}
+                          {emptyItemsArea}
                         </td>
                       </tr>
                     ) : (
@@ -745,28 +734,13 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                       })
                     )}
                   </tbody>
-                  {items.length > 0 && (
-                    <tfoot>
-                      <tr className="border-t border-[#E2E8F0] bg-[#F8FAFC]">
-                        <td
-                          colSpan={5}
-                          className="border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[11.5px] font-bold uppercase tracking-wider text-[#475569]"
-                        >
-                          TỔNG CỘNG
-                        </td>
-                        <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[13.5px] font-bold text-[#0F172A]">
-                          <UnitTotals values={getFormattedUnitTotals(items, (item) => item.quantity)} />
-                        </td>
-                        <td className="border-r border-[#F1F5F9]" />
-                        <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[14px] font-bold text-[#0F172A]">
-                          {formatCurrency(totals.totalAmount)}
-                        </td>
-                        {!isReadOnly && <td />}
-                      </tr>
-                    </tfoot>
-                  )}
                 </table>
               </div>
+              {!isReadOnly && items.length > 0 && (
+                <div className="mt-auto flex shrink-0 justify-end pt-3">
+                  {addItemsButton}
+                </div>
+              )}
             </section>
 
             {hasSavedOrder && (
@@ -776,16 +750,16 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                 aria-labelledby={`${tabId}-tab-payments`}
                 hidden={activeTab !== 'payments'}
                 tabIndex={0}
-                className="px-4 py-3.5 sm:px-6 sm:py-4"
+                className="min-h-0 flex-1 flex-col px-4 py-3.5 sm:px-6 sm:py-4 [&:not([hidden])]:flex"
               >
                 {paymentHistory.length === 0 ? (
                   <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-5 text-center text-[13px] text-[#64748B]">
                     Chưa có phiếu thanh toán liên quan.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
+                  <div className="min-h-0 overflow-auto overscroll-contain rounded-xl border border-[#E2E8F0]">
                     <table aria-label="Lịch sử thanh toán" className="w-full min-w-[430px] text-left text-[13px]">
-                      <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                         <tr>
                           <th scope="col" className="whitespace-nowrap px-3 py-2.5">Mã phiếu thanh toán</th>
                           <th scope="col" className="whitespace-nowrap px-3 py-2.5">Ngày lập</th>
@@ -812,17 +786,10 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                 )}
               </section>
             )}
-            <div className="grid grid-cols-1 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:hidden">
-              {summaryCards}
-            </div>
           </div>
 
           {/* Footer Summary Cards & Actions */}
-          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className={`hidden flex-1 sm:grid gap-2 sm:gap-3 ${hasSavedOrder ? 'grid-cols-3 lg:max-w-[800px]' : 'grid-cols-2 lg:max-w-[560px]'}`}>
-              {summaryCards}
-            </div>
-
+          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-end">
             <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
               {isReadOnly ? (
                 <button
@@ -858,6 +825,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
         isOpen={isPickerOpen}
         shipments={shipments}
         existingItemsInOrder={items}
+        savedItemsInOrder={order?.status !== 'cancelled' ? order?.items : undefined}
         onClose={() => setIsPickerOpen(false)}
         onConfirm={handleConfirmLots}
       />

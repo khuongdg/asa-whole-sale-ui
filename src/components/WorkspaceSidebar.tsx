@@ -31,7 +31,7 @@ export function WorkspaceSidebar({ activeModule, onSelectModule }: WorkspaceSide
         if (event.key === 'Escape' && menuOpen) closeMenu();
       }}
     >
-      <div className="flex items-center justify-between px-4 py-2 lg:h-20 lg:justify-start lg:border-b lg:border-[#E2E8F0] lg:px-6">
+      <div className="flex items-center justify-between px-4 py-2 lg:h-20 lg:justify-center lg:border-b lg:border-[#E2E8F0] lg:px-6">
         <div className="flex h-10 items-center overflow-hidden lg:h-12">
           <img src={asaLogo} alt="ASA" className="size-22 max-w-none lg:size-28" />
         </div>
@@ -61,7 +61,7 @@ export function WorkspaceSidebar({ activeModule, onSelectModule }: WorkspaceSide
               onSelectModule(id);
               if (menuOpen) closeMenu();
             }}
-            className="group flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] font-medium text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] aria-[current=page]:bg-[#EFF6FF] aria-[current=page]:font-semibold aria-[current=page]:text-[#1D4ED8]"
+            className="group flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] font-medium text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] aria-[current=page]:bg-[#EFF6FF] aria-[current=page]:font-semibold aria-[current=page]:text-[#1B458E]"
           >
             <Icon size={18} className="shrink-0" aria-hidden="true" />
             <span className="flex-1">{label}</span>

@@ -2,9 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Eye, Filter, Pencil, Plus, Search, X } from 'lucide-react';
 import { SUPPLIERS } from '../data/mockData';
 import type { Shipment, ShipmentStatus } from '../types';
-import { getFormattedUnitTotals } from '../utils/productUnits';
-import { UnitTotals } from './UnitTotals';
-import { formatCurrency, formatDate, getShipmentSummary } from '../utils/format';
+import { formatNumber, formatDate, getShipmentSummary } from '../utils/format';
 import { SearchableSelect } from './SearchableSelect';
 import { ShipmentDrawer } from './ShipmentDrawer';
 
@@ -280,16 +278,16 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                         Rác hủy
                       </div>
-                      <div className="erp-numeric whitespace-pre-line text-[12.5px] font-medium text-[#0F172A]">
-                        <UnitTotals values={getFormattedUnitTotals(shipment.items, (item) => item.wasteQty)} stacked />
+                      <div className="erp-numeric whitespace-nowrap text-[12.5px] font-medium text-[#0F172A]">
+                        {summary.totalWaste.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
                       </div>
                     </div>
                     <div>
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                         Tổng SL
                       </div>
-                      <div className="erp-numeric whitespace-pre-line text-[12.5px] font-medium text-[#0F172A]">
-                        <UnitTotals values={getFormattedUnitTotals(shipment.items, (item) => item.quantity)} stacked />
+                      <div className="erp-numeric whitespace-nowrap text-[12.5px] font-medium text-[#0F172A]">
+                        {summary.totalWeight.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
                       </div>
                     </div>
                     <div className="text-right">
@@ -297,7 +295,7 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                         Tổng tiền
                       </div>
                       <div className="erp-numeric text-[12.5px] font-bold text-[#0F172A]">
-                        {formatCurrency(summary.totalPayment)}
+                        {formatNumber(summary.totalPayment)}
                       </div>
                     </div>
                   </div>
@@ -403,14 +401,14 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
                           {statusBadge.text}
                         </span>
                       </td>
-                      <td className="erp-numeric whitespace-pre-line border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
-                        <UnitTotals values={getFormattedUnitTotals(shipment.items, (item) => item.wasteQty)} stacked />
+                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
+                        {summary.totalWaste.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
                       </td>
-                      <td className="erp-numeric whitespace-pre-line border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
-                        <UnitTotals values={getFormattedUnitTotals(shipment.items, (item) => item.quantity)} stacked />
+                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
+                        {summary.totalWeight.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-semibold text-[#0F172A]">
-                        {formatCurrency(summary.totalPayment)}
+                        {formatNumber(summary.totalPayment)}
                       </td>
                       <td
                         className="whitespace-nowrap px-3 py-1.5 text-center"

@@ -18,11 +18,9 @@ import {
   ShipmentItem,
   ShipmentStatus,
 } from '../types';
-import { getFormattedUnitTotals, getProductUnit } from '../utils/productUnits';
-import { UnitTotals } from './UnitTotals';
+import { getProductUnit } from '../utils/productUnits';
 import {
   calcShipmentTotals,
-  formatCurrency,
   formatNumber,
   generateShipmentCode,
 } from '../utils/format';
@@ -69,7 +67,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   const [licensePlate, setLicensePlate] = useState('');
   const [code, setCode] = useState('');
   const [receivedDate, setReceivedDate] = useState('');
-  const [status, setStatus] = useState<ShipmentStatus>('active');
+  const status = mode === 'create' ? 'active' : shipment?.status ?? 'active';
   const [items, setItems] = useState<ShipmentItem[]>([]);
   const [expenses, setExpenses] = useState<ShipmentExpense[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
@@ -89,7 +87,6 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       setLicensePlate(shipment.licensePlate);
       setCode(shipment.code);
       setReceivedDate(shipment.createdAt);
-      setStatus(shipment.status);
       setItems(shipment.items.map((it) => ({ ...it })));
       setExpenses(shipment.expenses.map((ex) => ({ ...ex })));
     } else {
@@ -99,7 +96,6 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       const now = new Date();
       const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
       setReceivedDate(localDate.toISOString().slice(0, 10));
-      setStatus('active');
       setItems([]);
       setExpenses([
         {
@@ -259,36 +255,66 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
   const badge = STATUS_BADGE[status];
 
-  const summaryCards = (
-    <>
-    <div className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] sm:text-[11px]">
-        Tổng số lượng
-      </div>
-      <div className="erp-numeric mt-0.5 text-[13.5px] font-bold text-[#0F172A] sm:text-[16px]">
-        <UnitTotals values={getFormattedUnitTotals(items, (item) => item.quantity)} />
-      </div>
-    </div>
-
-    <div className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] sm:text-[11px]">
-        Rác hủy
-      </div>
-      <div className="erp-numeric mt-0.5 text-[13.5px] font-bold text-[#0F172A] sm:text-[16px]">
-        <UnitTotals values={getFormattedUnitTotals(items, (item) => item.wasteQty)} />
-      </div>
-    </div>
-
-    <div className="flex flex-col items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
-        Trả NCC
-      </div>
-      <div className="erp-numeric mt-0.5 truncate text-[13.5px] font-bold tracking-tight text-[#2563EB] sm:text-[17px]">
-        {formatCurrency(totals.totalPayment)}
-      </div>
-    </div>
-    </>
+  const addGoodsButton = (
+    <button
+      type="button"
+      onClick={() => setIsCatalogOpen(true)}
+      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-3 text-[12.5px] font-semibold text-[#3274B8] transition-all hover:bg-[#3274B8] hover:text-white"
+    >
+      <Plus className="h-3.5 w-3.5" />
+      Thêm hàng hóa
+    </button>
   );
+
+  const addExpenseButton = (
+    <button
+      type="button"
+      onClick={addExpenseRow}
+      className="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-3 text-[12px] font-medium text-[#3274B8] shadow-2xs transition-colors hover:bg-[#3274B8] hover:text-white"
+    >
+      <Plus className="h-3.5 w-3.5" />
+      Thêm chi phí
+    </button>
+  );
+
+  const renderEmptyArea = (message: string, label: string, onClick: () => void) =>
+    isReadOnly ? (
+      <div className="bg-[#F8FAFC]/50 px-4 py-10 text-center text-[13px] text-[#64748B]">
+        {message}
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex min-h-32 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-4 text-[13px] font-semibold text-[#475569] transition-colors hover:border-[#3274B8] hover:bg-[#EFF6FF] hover:text-[#3274B8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3274B8]"
+      >
+        <Plus className="size-5" aria-hidden="true" />
+        {label}
+      </button>
+    );
+
+  const emptyGoodsArea = renderEmptyArea(
+    'Chưa có hàng hóa nào.',
+    'Thêm hàng hóa',
+    () => setIsCatalogOpen(true)
+  );
+  const emptyExpensesArea = renderEmptyArea(
+    'Chưa có chi phí phát sinh.',
+    'Thêm chi phí',
+    addExpenseRow
+  );
+
+  const wasteAmount = items.reduce(
+    (sum, item) => sum + Math.min(item.quantity, item.wasteQty) * item.importPrice,
+    0
+  );
+  const summaryCards = [
+    { label: 'Tổng hàng', value: totals.totalWeight.toLocaleString('vi-VN', { maximumFractionDigits: 6 }) },
+    { label: 'Chi phí xe', value: formatNumber(totals.totalExpenses) },
+    { label: 'Rác hủy', value: totals.totalWaste.toLocaleString('vi-VN', { maximumFractionDigits: 6 }) },
+    { label: 'Tiền rác hủy', value: formatNumber(wasteAmount) },
+    { label: 'Tổng tiền', value: formatNumber(totals.totalPayment), highlighted: true },
+  ];
 
   return (
     <>
@@ -299,11 +325,11 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
         <form
           onSubmit={handleSubmit}
           onClick={(e) => e.stopPropagation()}
-          className="animate-modal-in flex h-full max-h-full w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-auto"
+          className="animate-modal-in flex h-full max-h-full w-full max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-[92dvh]"
         >
           {/* Fixed Drawer Header */}
-          <div className="flex shrink-0 flex-col gap-2.5 border-b border-[#E2E8F0] bg-white px-4 py-3 sm:h-14 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-0">
-            <div className="flex items-center justify-between gap-2">
+          <div className="shrink-0 border-b border-[#E2E8F0] bg-white px-4 py-3 sm:flex sm:h-14 sm:items-center sm:px-6 sm:py-0">
+            <div className="flex w-full items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#BFDBFE]/60">
                   <Truck className="h-4 w-4" />
@@ -314,43 +340,20 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       ? 'Tạo chuyến xe mới'
                       : `Chi tiết · ${shipment?.code}`}
                   </h2>
-                  <span
-                    className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-medium sm:gap-1.5 sm:px-2 sm:text-[11px] ${badge.className}`}
-                  >
-                    {badge.label}
-                  </span>
+                  {mode !== 'create' && (
+                    <span
+                      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-medium sm:gap-1.5 sm:px-2 sm:text-[11px] ${badge.className}`}
+                    >
+                      {badge.label}
+                    </span>
+                  )}
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] sm:hidden"
-                title="Đóng (Esc)"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              {!isReadOnly && (
-                <div className="relative flex-1 sm:flex-initial">
-                  <select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value as ShipmentStatus)}
-                    aria-label="Trạng thái chuyến xe"
-                    className="h-8 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] pl-3 pr-8 text-[12px] font-medium text-[#334155] transition-colors hover:border-[#CBD5E1] focus:border-[#2563EB] focus:bg-white focus:outline-none sm:w-auto"
-                  >
-                    <option value="active">Trạng thái: Hoạt động</option>
-                    <option value="inactive">Trạng thái: Không hoạt động</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={onClose}
-                className="hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] sm:flex"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
                 title="Đóng (Esc)"
               >
                 <X className="h-4 w-4" />
@@ -366,15 +369,14 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
             </div>
           )}
 
-          {/* Scrollable form body */}
-          <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-white">
-            <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-3.5 sm:px-6 sm:py-4">
-              <h3 className="mb-3 text-[12.5px] font-bold uppercase tracking-wider text-[#0F172A]">
+          <div className="flex min-h-0 flex-1 flex-col bg-white">
+            <section className="shrink-0 border-b border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-2 sm:px-6 sm:py-4">
+              <h3 className="mb-1.5 text-[12.5px] font-bold uppercase sm:mb-3 tracking-wider text-[#0F172A]">
                 Thông tin chung
               </h3>
 
-              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
-                <div className="md:col-span-4">
+              <div className="grid grid-cols-2 gap-x-3.5 gap-y-2 md:grid-cols-12 md:gap-3.5">
+                <div className="col-span-2 min-w-0 md:col-span-4">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Nhà cung cấp <span className="text-[#DC2626]">*</span>
                   </label>
@@ -427,7 +429,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   />
                 </div>
 
-                <div className="md:col-span-4">
+                <div className="col-span-2 min-w-0 md:col-span-4">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Mã chuyến xe
                   </label>
@@ -458,10 +460,24 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
               </div>
             </section>
 
+            <div className="grid shrink-0 grid-cols-6 gap-x-1 gap-y-1.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 md:grid-cols-5 md:gap-2 md:px-6 md:py-3">
+              {summaryCards.map(({ label, value, highlighted }, index) => (
+                <div
+                  key={label}
+                  className={`min-w-0 rounded-md px-1 py-0.5 text-center md:col-span-1 md:rounded-xl md:border md:px-3 md:py-2 md:shadow-xs ${index < 3 ? 'col-span-2' : 'col-span-3'} ${highlighted ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]' : 'border-[#E2E8F0] text-[#0F172A] md:bg-white'}`}
+                >
+                  <div className={`text-[10px] font-semibold uppercase tracking-wide sm:text-[11px] ${highlighted ? 'text-[#1D4ED8]' : 'text-[#64748B]'}`}>
+                    {label}
+                  </div>
+                  <div className="erp-numeric mt-0.5 text-[13.5px] font-bold sm:text-[16px]">{value}</div>
+                </div>
+              ))}
+            </div>
+
             <div
               role="tablist"
               aria-label="Chi tiết chuyến xe"
-              className="flex flex-wrap gap-x-4 border-b border-[#E2E8F0] px-4 sm:gap-x-6 sm:px-6"
+              className="flex shrink-0 flex-wrap gap-x-4 border-b border-[#E2E8F0] px-4 sm:gap-x-6 sm:px-6"
             >
               {shipmentTabs.map(({ id, label }, index) => (
                 <button
@@ -505,36 +521,12 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
               hidden={activeTab !== 'items'}
               onInvalid={() => setActiveTab('items')}
               tabIndex={0}
-              className="px-4 py-3.5 sm:px-6 sm:py-4"
+              className="min-h-0 flex-1 flex-col px-4 py-3.5 sm:px-6 sm:py-4 [&:not([hidden])]:flex"
             >
-              <div className="flex justify-end not-empty:mb-3">
-                {!isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={() => setIsCatalogOpen(true)}
-                    className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 text-[12.5px] font-semibold text-[#1D4ED8] transition-all hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Thêm hàng hóa
-                  </button>
-                )}
-              </div>
-
               {/* Mobile Goods Card List */}
-              <div className="space-y-2.5 md:hidden">
+              <div className="min-h-0 space-y-2.5 overflow-y-auto overscroll-contain md:hidden">
                 {items.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC]/50 px-4 py-8 text-center text-[13px] text-[#64748B]">
-                    Chưa có hàng hóa nào.{' '}
-                    {!isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={() => setIsCatalogOpen(true)}
-                        className="cursor-pointer font-semibold text-[#2563EB] underline-offset-2 hover:underline"
-                      >
-                        + Thêm hàng hóa
-                      </button>
-                    )}
-                  </div>
+                  emptyGoodsArea
                 ) : (
                   items.map((item) => {
                     const netQty = Math.max(
@@ -597,6 +589,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                             <input
                               type="number"
                               min={0}
+                              step="any"
                               readOnly={isReadOnly}
                               value={!isReadOnly && item.quantity === 0 ? '' : item.quantity}
                               placeholder="0"
@@ -612,7 +605,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                           </div>
                           <div>
                             <label className="mb-0.5 block text-[11px] font-medium text-[#64748B]">
-                              Giá nhập (₫)
+                              Giá nhập
                             </label>
                             <input
                               type="text"
@@ -655,7 +648,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                         <div className="mt-2.5 flex items-center justify-between rounded-lg bg-[#F8FAFC] px-2.5 py-1.5 text-[12px]">
                           <span className="text-[#64748B]">Thành tiền</span>
                           <span className="erp-numeric font-bold text-[#0F172A]">
-                            {formatCurrency(lineAmount)}
+                            {formatNumber(lineAmount)}
                           </span>
                         </div>
                       </div>
@@ -665,9 +658,9 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
               </div>
 
               {/* Desktop Goods Table */}
-              <div className="hidden overflow-x-auto rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
+              <div className="hidden min-h-0 overflow-auto overscroll-contain rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
                 <table className="w-full min-w-[960px] border-collapse text-left">
-                  <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                     <tr>
                       <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
                         Mã hàng
@@ -682,13 +675,13 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                         Số lượng
                       </th>
                       <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        Giá nhập (₫)
+                        Giá nhập
                       </th>
                       <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         SL rác hủy
                       </th>
                       <th className="w-36 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        Thành tiền (₫)
+                        Thành tiền
                       </th>
                       {!isReadOnly && (
                         <th className="w-12 whitespace-nowrap px-2 py-2.5 text-center">
@@ -702,9 +695,9 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       <tr>
                         <td
                           colSpan={isReadOnly ? 7 : 8}
-                          className="bg-[#F8FAFC]/50 py-10 text-center text-[#64748B]"
+                          className="p-0"
                         >
-                          Chưa có hàng hóa nào.
+                          {emptyGoodsArea}
                         </td>
                       </tr>
                     ) : (
@@ -753,6 +746,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               <input
                                 type="number"
                                 min={0}
+                                step="any"
                                 readOnly={isReadOnly}
                                 data-grid-col="quantity"
                                 data-grid-row={idx}
@@ -816,7 +810,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               />
                             </td>
                             <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-right font-semibold text-[#0F172A]">
-                              {formatCurrency(lineAmount)}
+                              {formatNumber(lineAmount)}
                             </td>
                             {!isReadOnly && (
                               <td className="px-2 py-1 text-center">
@@ -835,24 +829,13 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       })
                     )}
                   </tbody>
-                  {items.length > 0 && (
-                    <tfoot>
-                      <tr className="border-t border-[#E2E8F0] bg-[#F8FAFC]">
-                        <td
-                          colSpan={6}
-                          className="border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[11.5px] font-bold uppercase tracking-wider text-[#475569]"
-                        >
-                          TỔNG TIỀN HÀNG (SAU TRỪ RÁC HỦY)
-                        </td>
-                        <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[14px] font-bold text-[#0F172A]">
-                          {formatCurrency(totals.goodsAmount)}
-                        </td>
-                        {!isReadOnly && <td />}
-                      </tr>
-                    </tfoot>
-                  )}
                 </table>
               </div>
+              {!isReadOnly && items.length > 0 && (
+                <div className="mt-auto flex shrink-0 justify-end pt-3">
+                  {addGoodsButton}
+                </div>
+              )}
             </section>
 
             <section
@@ -862,27 +845,12 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
               hidden={activeTab !== 'expenses'}
               onInvalid={() => setActiveTab('expenses')}
               tabIndex={0}
-              className="px-4 py-3.5 sm:px-6 sm:py-4"
+              className="min-h-0 flex-1 flex-col px-4 py-3.5 sm:px-6 sm:py-4 [&:not([hidden])]:flex"
             >
-              <div className="flex justify-end not-empty:mb-3">
-                {!isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={addExpenseRow}
-                    className="flex h-7.5 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] font-medium text-[#334155] shadow-2xs transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Thêm chi phí
-                  </button>
-                )}
-              </div>
-
               {/* Mobile Expense Card List */}
-              <div className="space-y-2.5 md:hidden">
+              <div className="min-h-0 space-y-2.5 overflow-y-auto overscroll-contain md:hidden">
                 {expenses.length === 0 ? (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/50 px-4 py-5 text-center text-[12.5px] text-[#64748B]">
-                    Chưa có chi phí phát sinh.
-                  </div>
+                  emptyExpensesArea
                 ) : (
                   expenses.map((exp) => {
                     const lineTotal =
@@ -918,7 +886,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                         <div className="mt-2 grid grid-cols-3 items-end gap-2">
                           <div>
                             <label className="mb-0.5 block text-[11px] font-medium text-[#64748B]">
-                              SL / Klg
+                              Số lượng
                             </label>
                             <input
                               type="number"
@@ -938,7 +906,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                           </div>
                           <div>
                             <label className="mb-0.5 block text-[11px] font-medium text-[#64748B]">
-                              Đơn giá (₫)
+                              Đơn giá
                             </label>
                             <input
                               type="text"
@@ -961,7 +929,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               Thành tiền
                             </div>
                             <div className="erp-numeric text-[13px] font-bold text-[#0F172A]">
-                              {formatCurrency(lineTotal)}
+                              {formatNumber(lineTotal)}
                             </div>
                           </div>
                         </div>
@@ -972,21 +940,21 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
               </div>
 
               {/* Desktop Expense Table */}
-              <div className="hidden overflow-x-auto rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
+              <div className="hidden min-h-0 overflow-auto overscroll-contain rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
                 <table className="w-full min-w-[680px] border-collapse text-left">
-                  <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                     <tr>
                       <th className="border-r border-[#F1F5F9] px-3 py-2.5">
                         Tên chi phí
                       </th>
                       <th className="w-36 border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        Số lượng / Klg
+                        Số lượng
                       </th>
                       <th className="w-40 border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        Đơn giá (₫)
+                        Đơn giá
                       </th>
                       <th className="w-44 border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        Thành tiền (₫)
+                        Thành tiền
                       </th>
                       {!isReadOnly && (
                         <th className="w-11 px-2 py-2.5 text-center">Xóa</th>
@@ -998,9 +966,9 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       <tr>
                         <td
                           colSpan={isReadOnly ? 4 : 5}
-                          className="py-5 text-center text-[12.5px] text-[#64748B]"
+                          className="p-0"
                         >
-                          Chưa có chi phí phát sinh.
+                          {emptyExpensesArea}
                         </td>
                       </tr>
                     ) : (
@@ -1064,7 +1032,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               />
                             </td>
                             <td className="erp-numeric border-r border-[#F1F5F9] px-3 py-1.5 text-right font-medium text-[#0F172A]">
-                              {formatCurrency(lineTotal)}
+                              {formatNumber(lineTotal)}
                             </td>
                             {!isReadOnly && (
                               <td className="px-2 py-1 text-center">
@@ -1083,34 +1051,18 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       })
                     )}
                   </tbody>
-                  <tfoot>
-                    <tr className="border-t border-[#E2E8F0] bg-[#F8FAFC]">
-                      <td
-                        colSpan={3}
-                        className="border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[11.5px] font-bold uppercase tracking-wider text-[#475569]"
-                      >
-                        TỔNG CHI PHÍ CHUYẾN XE
-                      </td>
-                      <td className="erp-numeric border-r border-[#F1F5F9] px-3 py-2.5 text-right text-[14px] font-bold text-[#0F172A]">
-                        {formatCurrency(totals.totalExpenses)}
-                      </td>
-                      {!isReadOnly && <td />}
-                    </tr>
-                  </tfoot>
                 </table>
               </div>
+              {!isReadOnly && expenses.length > 0 && (
+                <div className="mt-auto flex shrink-0 justify-end pt-3">
+                  {addExpenseButton}
+                </div>
+              )}
             </section>
-            <div className="grid grid-cols-1 gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:hidden">
-              {summaryCards}
-            </div>
           </div>
 
           {/* PHẦN 4: THANH TỔNG KẾT CỐ ĐỊNH DẠNG CARD & HÀNH ĐỘNG */}
-          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="hidden flex-1 sm:grid grid-cols-3 gap-2 sm:gap-3">
-              {summaryCards}
-            </div>
-
+          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-end">
             <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5 lg:pl-2">
               {isReadOnly ? (
                 <button

@@ -5,6 +5,8 @@ import { getProductUnit } from '../utils/productUnits';
 import { formatDate, formatNumber } from '../utils/format';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
+type LotInputs = Pick<SalesOrderItem, 'quantity' | 'unitPrice'>;
+
 interface AvailableLot {
   lotKey: string;
   shipmentId: string;
@@ -22,6 +24,7 @@ interface ShipmentLotPickerModalProps {
   isOpen: boolean;
   shipments: Shipment[];
   existingItemsInOrder: SalesOrderItem[];
+  savedItemsInOrder?: SalesOrderItem[];
   onClose: () => void;
   onConfirm: (selectedItems: SalesOrderItem[]) => void;
 }
@@ -34,10 +37,12 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
   isOpen,
   shipments,
   existingItemsInOrder,
+  savedItemsInOrder,
   onClose,
   onConfirm,
 }) => {
   const [search, setSearch] = useState('');
+  const [draftInputs, setDraftInputs] = useState<Record<string, Partial<LotInputs>>>({});
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
   const searchInputRef = useRef<HTMLInputElement>(null);
   useBodyScrollLock(isOpen);
@@ -97,6 +102,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setSearch('');
+    setDraftInputs({});
     setSelectedKeys(new Set(existingKeys));
     if (window.matchMedia('(pointer: fine)').matches) {
       searchInputRef.current?.focus({ preventScroll: true });
@@ -125,6 +131,25 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
   }, [availableLots, search]);
 
   const selectedLots = availableLots.filter((lot) => selectedKeys.has(lot.lotKey));
+  const getQuantityLimit = (lot: AvailableLot) => {
+    const reserved = (savedItemsInOrder ?? [])
+      .filter((item) => getLotKey(item.shipmentId, item.shipmentItemId) === lot.lotKey)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    return (lot.remainingQty ?? 0) + reserved;
+  };
+
+  const exceedsStock = (lot: AvailableLot) => {
+    const rows = existingItemsInOrder.filter(
+      (item) => getLotKey(item.shipmentId, item.shipmentItemId) === lot.lotKey
+    );
+    const draftQuantity = draftInputs[lot.lotKey]?.quantity;
+    const requested = rows.length
+      ? rows.reduce((sum, item) => sum + (draftQuantity ?? item.quantity), 0)
+      : draftQuantity ?? 0;
+    return requested > getQuantityLimit(lot);
+  };
+
+  const hasStockError = selectedLots.some(exceedsStock);
   const allFilteredSelected =
     filteredLots.length > 0 && filteredLots.every((lot) => selectedKeys.has(lot.lotKey));
 
@@ -150,10 +175,51 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
     });
   };
 
+  const renderInput = (lot: AvailableLot, field: keyof LotInputs) => {
+    const existing = existingItemsInOrder.find(
+      (item) => getLotKey(item.shipmentId, item.shipmentItemId) === lot.lotKey
+    );
+    const value = draftInputs[lot.lotKey]?.[field] ?? existing?.[field] ?? 0;
+    const isQuantity = field === 'quantity';
+    const invalid = isQuantity && selectedKeys.has(lot.lotKey) && exceedsStock(lot);
+
+    return (
+      <>
+        <input
+          type={isQuantity ? 'number' : 'text'}
+          inputMode={isQuantity ? 'decimal' : 'numeric'}
+          min={isQuantity ? 0 : undefined}
+          max={isQuantity ? getQuantityLimit(lot) : undefined}
+          aria-invalid={invalid || undefined}
+          step={isQuantity ? 'any' : undefined}
+          aria-label={`${isQuantity ? 'Số lượng' : 'Đơn giá'} ${lot.productName}`}
+          placeholder="0"
+          value={value === 0 ? '' : isQuantity ? value : formatNumber(value)}
+          onChange={(event) => {
+            const raw = event.target.value;
+            const amount = Math.max(0, Number(isQuantity ? raw : raw.replace(/\D/g, '')) || 0);
+            setDraftInputs((previous) => ({
+              ...previous,
+              [lot.lotKey]: { ...previous[lot.lotKey], [field]: amount },
+            }));
+            setSelectedKeys((previous) => new Set(previous).add(lot.lotKey));
+          }}
+          className="erp-numeric h-8 w-full min-w-0 rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-1 focus:ring-[#3274B8]"
+        />
+        {invalid && (
+          <span className="mt-1 block text-right text-[11px] text-red-700">
+            Tối đa {formatNumber(getQuantityLimit(lot))} {getProductUnit(lot.productId)}
+          </span>
+        )}
+      </>
+    );
+  };
+
   const handleConfirm = () => {
+    if (hasStockError) return;
     const retainedItems = existingItemsInOrder.filter((item) =>
       selectedKeys.has(getLotKey(item.shipmentId, item.shipmentItemId))
-    );
+    ).map((item) => ({ ...item, ...draftInputs[getLotKey(item.shipmentId, item.shipmentItemId)] }));
     const newItems = selectedLots.filter((lot) => !existingKeys.has(lot.lotKey)).map((lot) => ({
       id: `soi-${Date.now()}-${lot.lotKey}`,
       shipmentId: lot.shipmentId,
@@ -165,6 +231,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
       productName: lot.productName,
       quantity: 0,
       unitPrice: 0,
+      ...draftInputs[lot.lotKey],
     }));
     onConfirm([...retainedItems, ...newItems]);
     onClose();
@@ -176,7 +243,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="animate-modal-in flex max-h-full w-full max-w-[1060px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86dvh]"
+        className="animate-modal-in flex max-h-full w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -256,14 +323,14 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                         className="min-w-0 flex-1 cursor-pointer"
                         onClick={() => toggleOne(lot.lotKey)}
                       >
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="erp-code text-[12px] font-semibold text-[#1C3D7E]">
+                        <div className="flex items-baseline gap-1 whitespace-nowrap">
+                          <span className="erp-code truncate text-[12px] font-semibold text-[#1C3D7E]" title={lot.shipmentCode}>
                             {lot.shipmentCode || '—'}
                           </span>
-                          <span className="erp-numeric text-[11px] text-[#64748B]">
-                            ({lot.shipmentDate ? formatDate(lot.shipmentDate) : '—'})
+                          <span className="erp-numeric shrink-0 text-[11px] text-[#64748B]">
+                            · {formatDate(lot.shipmentDate) || '—'}
                           </span>
-                          <span className="erp-code text-[11px] text-[#475569]">
+                          <span className="erp-code shrink-0 text-[11px] text-[#475569]">
                             · {lot.productCode}
                           </span>
                         </div>
@@ -278,6 +345,10 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
 
                     <div className="erp-numeric mt-2 pl-6 text-[12px] text-[#64748B]">
                       SL tồn: <span className="font-semibold text-[#0F172A]">{lot.remainingQty === null ? '—' : `${formatNumber(lot.remainingQty)} ${getProductUnit(lot.productId)}`}</span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-2 pl-6">
+                      <label className="text-[11px] text-[#64748B]">Số lượng{renderInput(lot, 'quantity')}</label>
+                      <label className="text-[11px] text-[#64748B]">Đơn giá{renderInput(lot, 'unitPrice')}</label>
                     </div>
                   </div>
                 );
@@ -298,9 +369,6 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                     title="Chọn tất cả dòng đang hiển thị"
                   />
                 </th>
-                <th className="w-28 whitespace-nowrap px-3 py-2.5">
-                  Ngày chuyến xe
-                </th>
                 <th className="w-32 whitespace-nowrap px-3 py-2.5">
                   Mã chuyến xe
                 </th>
@@ -314,13 +382,15 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                 <th className="w-28 whitespace-nowrap px-3 py-2.5 text-right">
                   SL tồn
                 </th>
+                <th className="w-24 whitespace-nowrap px-3 py-2.5 text-right">Số lượng</th>
+                <th className="w-36 whitespace-nowrap px-3 py-2.5 text-right">Đơn giá</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
               {filteredLots.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="py-12 text-center text-[13px] text-[#64748B]"
                   >
                     Không tìm thấy lô hàng tồn nào phù hợp.
@@ -346,16 +416,16 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                           className="h-3.5 w-3.5 cursor-pointer rounded accent-[#2563EB]"
                         />
                       </td>
-                      <td className="erp-numeric whitespace-nowrap px-3 py-2 text-[12.5px] text-[#64748B]">
-                        {lot.shipmentDate ? formatDate(lot.shipmentDate) : '—'}
-                      </td>
                       <td
                         className="erp-code cursor-pointer whitespace-nowrap px-3 py-2 text-[12.5px] font-semibold text-[#1C3D7E]"
                         onClick={() => toggleOne(lot.lotKey)}
                       >
                         {lot.shipmentCode || '—'}
+                        <div className="erp-numeric mt-0.5 text-[11px] font-normal text-[#64748B]">
+                          {formatDate(lot.shipmentDate) || '—'}
+                        </div>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-[#334155]">
+                      <td className="min-w-[160px] px-3 py-2 text-[#334155]">
                         {lot.supplierName}
                       </td>
                       <td className="erp-code whitespace-nowrap px-3 py-2 text-[12px] text-[#475569]">
@@ -379,6 +449,8 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                           </>
                         )}
                       </td>
+                      <td className="px-3 py-2">{renderInput(lot, 'quantity')}</td>
+                      <td className="px-3 py-2">{renderInput(lot, 'unitPrice')}</td>
                     </tr>
                   );
                 })
@@ -389,9 +461,15 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
 
         {/* Footer */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 sm:px-5">
-          <span className="hidden text-[12px] text-[#64748B] sm:inline">
-            Nhập số lượng mua và đơn giá ở phiếu bán hàng sau khi xác nhận.
-          </span>
+          {hasStockError ? (
+            <span role="status" className="text-[12px] text-red-700">
+              Có lô hàng nhập số lượng vượt tồn.
+            </span>
+          ) : (
+            <span className="hidden text-[12px] text-[#64748B] sm:inline">
+              Nhập số lượng và đơn giá cho các lô cần thêm.
+            </span>
+          )}
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
@@ -402,7 +480,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
             </button>
             <button
               type="button"
-              disabled={selectedLots.length === 0 && existingItemsInOrder.length === 0}
+              disabled={hasStockError || (selectedLots.length === 0 && existingItemsInOrder.length === 0)}
               onClick={handleConfirm}
               className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-[#94A3B8]"
             >

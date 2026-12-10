@@ -13,8 +13,6 @@ import {
 } from 'lucide-react';
 import { CUSTOMERS } from '../data/mockData';
 import { PaymentVoucher, SalesOrder, SalesOrderStatus, Shipment } from '../types';
-import { getFormattedUnitTotals } from '../utils/productUnits';
-import { UnitTotals } from './UnitTotals';
 import { formatCurrency, formatDate } from '../utils/format';
 import { SalesOrderModal } from './SalesOrderModal';
 import { SearchableSelect } from './SearchableSelect';
@@ -49,7 +47,7 @@ function getOrderSummary(order: SalesOrder) {
     (s, it) => s + (Number(it.quantity) || 0) * (Number(it.unitPrice) || 0),
     0
   );
-  return { totalAmount };
+  return { totalAmount, totalQty: order.items.reduce((sum, item) => sum + item.quantity, 0) };
 }
 
 export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
@@ -306,7 +304,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                         Tổng số lượng
                       </div>
                       <div className="erp-numeric text-[12.5px] font-medium text-[#0F172A]">
-                        <UnitTotals values={getFormattedUnitTotals(order.items, (item) => item.quantity)} />
+                        {summary.totalQty.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
                       </div>
                     </div>
                     <div className="text-right">
@@ -400,7 +398,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                         </div>
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
-                        <UnitTotals values={getFormattedUnitTotals(order.items, (item) => item.quantity)} />
+                        {summary.totalQty.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-semibold text-[#0F172A]">
                         {formatCurrency(summary.totalAmount)}
