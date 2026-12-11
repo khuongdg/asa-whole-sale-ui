@@ -1,7 +1,7 @@
+import { DropdownSelect } from './DropdownSelect';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ChevronDown,
   Plus,
   Trash2,
   Truck,
@@ -25,13 +25,18 @@ import {
   generateShipmentCode,
 } from '../utils/format';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
+import type { WasteEntryMode } from '../types';
 import { CatalogPickerModal } from './CatalogPickerModal';
+
+const goodsCatalog = PRODUCT_CATALOG.filter((product) => !product.isWaste);
+const legacyWasteProduct = PRODUCT_CATALOG.find((product) => product.id === 'waste-other');
 
 interface ShipmentDrawerProps {
   isOpen: boolean;
   mode: 'create' | 'view' | 'edit';
   shipment: Shipment | null;
   existingCount: number;
+  wasteEntryMode: WasteEntryMode;
   onClose: () => void;
   onSave: (shipmentData: Shipment, isNew: boolean) => void;
 }
@@ -60,12 +65,14 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   mode,
   shipment,
   existingCount,
+  wasteEntryMode,
   onClose,
   onSave,
 }) => {
   const [supplierId, setSupplierId] = useState('');
   const [licensePlate, setLicensePlate] = useState('');
   const [code, setCode] = useState('');
+  const [note, setNote] = useState('');
   const [receivedDate, setReceivedDate] = useState('');
   const status = mode === 'create' ? 'active' : shipment?.status ?? 'active';
   const [items, setItems] = useState<ShipmentItem[]>([]);
@@ -76,18 +83,38 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   const tabId = useId();
 
   const isReadOnly = mode === 'view';
+  const usesTotalWaste = mode === 'create'
+    ? wasteEntryMode === 'total'
+    : shipment?.wasteEntryMode === 'total' || shipment?.totalWasteQty !== undefined;
   useBodyScrollLock(isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
     setErrorMsg('');
+    setNote(mode === 'create' ? '' : shipment?.note ?? '');
     setActiveTab('items');
     if ((mode === 'edit' || mode === 'view') && shipment) {
       setSupplierId(shipment.supplierId);
       setLicensePlate(shipment.licensePlate);
       setCode(shipment.code);
       setReceivedDate(shipment.createdAt);
-      setItems(shipment.items.map((it) => ({ ...it })));
+      const loadedItems = shipment.items.map((it) => ({ ...it }));
+      if (shipment.totalWasteQty && legacyWasteProduct) {
+        const { id, code, name } = legacyWasteProduct;
+        loadedItems.push({
+          id: `${shipment.id}-legacy-waste`,
+          productId: id,
+          code,
+          name,
+          userCode: '',
+          quantity: shipment.totalWasteQty,
+          importPrice: 0,
+          soldQty: 0,
+          wasteQty: 0,
+          isWaste: true,
+        });
+      }
+      setItems(loadedItems);
       setExpenses(shipment.expenses.map((ex) => ({ ...ex })));
     } else {
       setSupplierId(SUPPLIERS[0]?.id ?? '');
@@ -228,7 +255,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       setErrorMsg('Vui lòng chọn Nhà cung cấp.');
       return;
     }
-    if (items.length === 0) {
+    if (!items.some((item) => !item.isWaste)) {
       setActiveTab('items');
       setErrorMsg('Vui lòng thêm ít nhất 1 mặt hàng vào chuyến xe.');
       return;
@@ -245,6 +272,8 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       createdAt: receivedDate,
       status,
       items,
+      note: note.trim() || undefined,
+      wasteEntryMode: usesTotalWaste ? 'total' : 'per-item',
       expenses: expenses.filter(
         (ex) => ex.name.trim() !== '' || ex.unitPrice > 0
       ),
@@ -304,15 +333,12 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
     addExpenseRow
   );
 
-  const wasteAmount = items.reduce(
-    (sum, item) => sum + Math.min(item.quantity, item.wasteQty) * item.importPrice,
-    0
-  );
   const summaryCards = [
     { label: 'Tổng hàng', value: totals.totalWeight.toLocaleString('vi-VN', { maximumFractionDigits: 6 }) },
-    { label: 'Chi phí xe', value: formatNumber(totals.totalExpenses) },
-    { label: 'Rác hủy', value: totals.totalWaste.toLocaleString('vi-VN', { maximumFractionDigits: 6 }) },
-    { label: 'Tiền rác hủy', value: formatNumber(wasteAmount) },
+    { label: 'Tiền hàng', value: formatNumber(totals.grossGoodsAmount) },
+    { label: 'Tổng rác', value: totals.totalWaste.toLocaleString('vi-VN', { maximumFractionDigits: 6 }) },
+    { label: 'Tiền rác', value: formatNumber(totals.wasteAmount) },
+    { label: 'Chi phí chuyến', value: formatNumber(totals.totalExpenses) },
     { label: 'Tổng tiền', value: formatNumber(totals.totalPayment), highlighted: true },
   ];
 
@@ -380,24 +406,13 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Nhà cung cấp <span className="text-[#DC2626]">*</span>
                   </label>
-                  <div className="relative">
-                    <select
-                      disabled={isReadOnly}
-                      value={supplierId}
-                      onChange={(e) => setSupplierId(e.target.value)}
-                      className="h-9 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-white pl-3 pr-8 text-[13px] text-[#0F172A] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 disabled:cursor-default disabled:bg-[#F8FAFC] disabled:text-[#334155]"
-                    >
-                      <option value="">-- Chọn nhà cung cấp --</option>
-                      {SUPPLIERS.map((sup) => (
-                        <option key={sup.id} value={sup.id}>
-                          {sup.code} — {sup.name}
-                        </option>
-                      ))}
-                    </select>
-                    {!isReadOnly && (
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-                    )}
-                  </div>
+                  <DropdownSelect
+                    value={supplierId}
+                    ariaLabel="Nhà cung cấp"
+                    options={[{ value: '', label: 'Chọn nhà cung cấp' }, ...SUPPLIERS.map(({ id, code, name }) => ({ value: id, label: `${code} — ${name}` }))]}
+                    onChange={(nextValue) => setSupplierId(nextValue)}
+                    disabled={isReadOnly}
+                  />
                 </div>
 
                 <div className="min-w-0 md:col-span-2">
@@ -460,11 +475,11 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
               </div>
             </section>
 
-            <div className="grid shrink-0 grid-cols-6 gap-x-1 gap-y-1.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 md:grid-cols-5 md:gap-2 md:px-6 md:py-3">
-              {summaryCards.map(({ label, value, highlighted }, index) => (
+            <div className="grid shrink-0 grid-cols-3 gap-x-1 gap-y-1.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 md:grid-cols-6 md:gap-2 md:px-6 md:py-3">
+              {summaryCards.map(({ label, value, highlighted }) => (
                 <div
                   key={label}
-                  className={`min-w-0 rounded-md px-1 py-0.5 text-center md:col-span-1 md:rounded-xl md:border md:px-3 md:py-2 md:shadow-xs ${index < 3 ? 'col-span-2' : 'col-span-3'} ${highlighted ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]' : 'border-[#E2E8F0] text-[#0F172A] md:bg-white'}`}
+                  className={`min-w-0 rounded-md px-1 py-0.5 text-center md:rounded-xl md:border md:px-3 md:py-2 md:shadow-xs ${highlighted ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]' : 'border-[#E2E8F0] text-[#0F172A] md:bg-white'}`}
                 >
                   <div className={`text-[10px] font-semibold uppercase tracking-wide sm:text-[11px] ${highlighted ? 'text-[#1D4ED8]' : 'text-[#64748B]'}`}>
                     {label}
@@ -623,26 +638,28 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               className="erp-numeric h-8 w-full rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] read-only:bg-[#F8FAFC]"
                             />
                           </div>
-                          <div>
-                            <label className="mb-0.5 block text-[11px] font-medium text-[#64748B]">
-                              SL rác hủy
-                            </label>
-                            <input
-                              type="number"
-                              min={0}
-                              readOnly={isReadOnly}
-                              value={!isReadOnly && item.wasteQty === 0 ? '' : item.wasteQty}
-                              placeholder="0"
-                              onChange={(e) =>
-                                updateItemField(
-                                  item.id,
-                                  'wasteQty',
-                                  e.target.value
-                                )
-                              }
-                              className="erp-numeric h-8 w-full rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] read-only:bg-[#F8FAFC]"
-                            />
-                          </div>
+                          {!usesTotalWaste && (
+                            <div>
+                              <label className="mb-0.5 block text-[11px] font-medium text-[#64748B]">
+                                SL rác hủy
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                readOnly={isReadOnly}
+                                value={!isReadOnly && item.wasteQty === 0 ? '' : item.wasteQty}
+                                placeholder="0"
+                                onChange={(e) =>
+                                  updateItemField(
+                                    item.id,
+                                    'wasteQty',
+                                    e.target.value
+                                  )
+                                }
+                                className="erp-numeric h-8 w-full rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] read-only:bg-[#F8FAFC]"
+                              />
+                            </div>
+                          )}
                         </div>
 
                         <div className="mt-2.5 flex items-center justify-between rounded-lg bg-[#F8FAFC] px-2.5 py-1.5 text-[12px]">
@@ -677,9 +694,11 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Giá nhập
                       </th>
-                      <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
-                        SL rác hủy
-                      </th>
+                      {!usesTotalWaste && (
+                        <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
+                          SL rác hủy
+                        </th>
+                      )}
                       <th className="w-36 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Thành tiền
                       </th>
@@ -694,7 +713,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                     {items.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={isReadOnly ? 7 : 8}
+                          colSpan={(isReadOnly ? 7 : 8) - Number(usesTotalWaste)}
                           className="p-0"
                         >
                           {emptyGoodsArea}
@@ -787,28 +806,30 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 className="erp-numeric h-7 w-full rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:border-transparent read-only:bg-transparent read-only:focus:ring-0"
                               />
                             </td>
-                            <td className="border-r border-[#F1F5F9] p-1">
-                              <input
-                                type="number"
-                                min={0}
-                                readOnly={isReadOnly}
-                                data-grid-col="wasteQty"
-                                data-grid-row={idx}
-                                onKeyDown={(e) =>
-                                  handleCellKeyDown(e, 'wasteQty', idx)
-                                }
-                                value={!isReadOnly && item.wasteQty === 0 ? '' : item.wasteQty}
-                                placeholder="0"
-                                onChange={(e) =>
-                                  updateItemField(
-                                    item.id,
-                                    'wasteQty',
-                                    e.target.value
-                                  )
-                                }
-                                className="erp-numeric h-7 w-full rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:border-transparent read-only:bg-transparent read-only:focus:ring-0"
-                              />
-                            </td>
+                            {!usesTotalWaste && (
+                              <td className="border-r border-[#F1F5F9] p-1">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  readOnly={isReadOnly}
+                                  data-grid-col="wasteQty"
+                                  data-grid-row={idx}
+                                  onKeyDown={(e) =>
+                                    handleCellKeyDown(e, 'wasteQty', idx)
+                                  }
+                                  value={!isReadOnly && item.wasteQty === 0 ? '' : item.wasteQty}
+                                  placeholder="0"
+                                  onChange={(e) =>
+                                    updateItemField(
+                                      item.id,
+                                      'wasteQty',
+                                      e.target.value
+                                    )
+                                  }
+                                  className="erp-numeric h-7 w-full rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:border-transparent read-only:bg-transparent read-only:focus:ring-0"
+                                />
+                              </td>
+                            )}
                             <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-right font-semibold text-[#0F172A]">
                               {formatNumber(lineAmount)}
                             </td>
@@ -1061,9 +1082,21 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
             </section>
           </div>
 
-          {/* PHẦN 4: THANH TỔNG KẾT CỐ ĐỊNH DẠNG CARD & HÀNH ĐỘNG */}
-          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-end">
-            <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5 lg:pl-2">
+          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4">
+            {(!isReadOnly || note) && (
+              <label className="block text-[12px] font-medium text-[#334155]">
+                Ghi chú
+                <textarea
+                  rows={2}
+                  value={note}
+                  readOnly={isReadOnly}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="Nhập ghi chú chuyến xe"
+                  className="mt-1 block w-full resize-none rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"
+                />
+              </label>
+            )}
+            <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
               {isReadOnly ? (
                 <button
                   type="button"
@@ -1096,10 +1129,11 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
       <CatalogPickerModal
         isOpen={isCatalogOpen}
-        products={PRODUCT_CATALOG}
+        products={usesTotalWaste ? PRODUCT_CATALOG : goodsCatalog}
         existingItems={items}
         allowRemoveExisting={mode === 'create'}
         onClose={() => setIsCatalogOpen(false)}
+        usesTotalWaste={usesTotalWaste}
         onConfirm={mode === 'create' ? setItems : handleAddCatalogItems}
       />
     </>

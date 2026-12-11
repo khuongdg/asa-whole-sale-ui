@@ -31,12 +31,21 @@ export function calcItemDiscrepancy(item: ShipmentItem): number {
 
 export function calcShipmentTotals(
   items: ShipmentItem[],
-  expenses: ShipmentExpense[]
+  expenses: ShipmentExpense[],
+  totalWasteQty?: number
 ) {
-  const totalWeight = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
-  const totalWaste = items.reduce((sum, item) => sum + (Number(item.wasteQty) || 0), 0);
-  const totalSold = items.reduce((sum, item) => sum + (Number(item.soldQty) || 0), 0);
-  const goodsAmount = items.reduce((sum, item) => {
+  const goods = items.filter((item) => !item.isWaste);
+  const waste = items.filter((item) => item.isWaste);
+  const totalWeight = goods.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  const totalWaste = (totalWasteQty ?? goods.reduce((sum, item) => sum + (Number(item.wasteQty) || 0), 0))
+    + waste.reduce((sum, item) => sum + item.quantity, 0);
+  const pricedWaste = waste.reduce((sum, item) => sum + item.quantity * item.importPrice, 0);
+  const itemWasteAmount = goods.reduce(
+    (sum, item) => sum + Math.min(item.quantity, item.wasteQty) * item.importPrice,
+    0
+  );
+  const totalSold = goods.reduce((sum, item) => sum + (Number(item.soldQty) || 0), 0);
+  const goodsAmount = goods.reduce((sum, item) => {
     const netQty = Math.max(0, (Number(item.quantity) || 0) - (Number(item.wasteQty) || 0));
     return sum + netQty * (Number(item.importPrice) || 0);
   }, 0);
@@ -44,15 +53,17 @@ export function calcShipmentTotals(
     (sum, exp) => sum + (Number(exp.quantity) || 0) * (Number(exp.unitPrice) || 0),
     0
   );
-  const totalPayment = goodsAmount + totalExpenses;
+  const totalPayment = goodsAmount + totalExpenses - pricedWaste;
 
-  const hasCriticalDiscrepancy = items.some(
+  const hasCriticalDiscrepancy = goods.some(
     (item) => Math.abs(calcItemDiscrepancy(item)) > 20
   );
 
   return {
     totalWeight,
     totalWaste,
+    wasteAmount: pricedWaste + itemWasteAmount,
+    grossGoodsAmount: goodsAmount + itemWasteAmount,
     totalSold,
     goodsAmount,
     totalExpenses,
@@ -62,7 +73,7 @@ export function calcShipmentTotals(
 }
 
 export function getShipmentSummary(shipment: Shipment) {
-  return calcShipmentTotals(shipment.items, shipment.expenses);
+  return calcShipmentTotals(shipment.items, shipment.expenses, shipment.totalWasteQty);
 }
 
 export function generateSalesOrderCode(existingCount: number): string {

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { ChevronRight, CreditCard, Menu, Receipt, Truck, X } from 'lucide-react';
+import { ChevronRight, CreditCard, LogOut, Menu, Receipt, Settings, Truck, X } from 'lucide-react';
+import type { WasteEntryMode } from '../types';
 import asaLogo from '../assets/asa-logo.png?inline';
 
 const modules = [
@@ -12,10 +13,15 @@ export type WorkspaceModule = (typeof modules)[number]['id'];
 
 interface WorkspaceSidebarProps {
   activeModule: WorkspaceModule;
+  wasteEntryMode: WasteEntryMode;
+  onWasteEntryModeChange: (mode: WasteEntryMode) => void;
+  onLogout: () => void;
   onSelectModule: (module: WorkspaceModule) => void;
 }
 
-export function WorkspaceSidebar({ activeModule, onSelectModule }: WorkspaceSidebarProps) {
+export function WorkspaceSidebar({ activeModule, onSelectModule, wasteEntryMode, onWasteEntryModeChange, onLogout }: WorkspaceSidebarProps) {
+  const [draftWasteEntryMode, setDraftWasteEntryMode] = useState(wasteEntryMode);
+  const settingsDialog = useRef<HTMLDialogElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
 
@@ -26,7 +32,7 @@ export function WorkspaceSidebar({ activeModule, onSelectModule }: WorkspaceSide
 
   return (
     <aside
-      className="sticky top-0 z-20 self-start border-b border-[#E2E8F0] bg-white lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0"
+      className="sticky top-0 z-20 self-start border-b border-[#E2E8F0] bg-white lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && menuOpen) closeMenu();
       }}
@@ -69,6 +75,74 @@ export function WorkspaceSidebar({ activeModule, onSelectModule }: WorkspaceSide
           </button>
         ))}
       </nav>
+      <div className={`${menuOpen ? 'block' : 'hidden'} border-t border-[#E2E8F0] px-3 py-2 lg:mt-auto lg:block`}>
+        <button type="button" aria-haspopup="dialog" aria-controls="workspace-settings"
+          onClick={() => {
+            setDraftWasteEntryMode(wasteEntryMode);
+            settingsDialog.current?.showModal();
+          }}
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] font-medium text-[#475569] hover:bg-[#F1F5F9]">
+          <Settings size={18} aria-hidden="true" />
+          Cài đặt
+        </button>
+        <button type="button" onClick={onLogout}
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] font-medium text-[#475569] hover:bg-[#F1F5F9]">
+          <LogOut size={18} aria-hidden="true" />
+          Đăng xuất
+        </button>
+      </div>
+      <dialog
+        ref={settingsDialog}
+        id="workspace-settings"
+        aria-labelledby="workspace-settings-title"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') event.stopPropagation();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] shadow-xl backdrop:bg-[#0F172A]/40"
+      >
+        <div className="p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id="workspace-settings-title" className="text-base font-semibold">Cài đặt</h2>
+            <button
+              type="button"
+              aria-label="Đóng cài đặt"
+              onClick={() => settingsDialog.current?.close()}
+              className="grid size-9 cursor-pointer place-items-center rounded-lg text-[#475569] hover:bg-[#F1F5F9]"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <fieldset className="space-y-2 rounded-lg bg-[#F8FAFC] px-3 py-2 text-[13px] text-[#334155]">
+            <legend className="px-1 font-semibold">Cách nhập rác hủy</legend>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input type="radio" name="waste-entry-mode" checked={draftWasteEntryMode === 'per-item'}
+                onChange={() => setDraftWasteEntryMode('per-item')} className="accent-[#357ABC]" />
+              Theo từng sản phẩm
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input type="radio" name="waste-entry-mode" checked={draftWasteEntryMode === 'total'}
+                onChange={() => setDraftWasteEntryMode('total')} className="accent-[#357ABC]" />
+              Tổng theo chuyến xe
+            </label>
+            <p className="text-[11px] text-[#64748B]">Áp dụng cho chuyến xe mới.</p>
+          </fieldset>
+          <div className="mt-4 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                onWasteEntryModeChange(draftWasteEntryMode);
+                settingsDialog.current?.close();
+              }}
+              className="min-h-9 cursor-pointer rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white hover:bg-[#3274B8]"
+            >
+              Xác nhận
+            </button>
+          </div>
+        </div>
+      </dialog>
     </aside>
   );
 }

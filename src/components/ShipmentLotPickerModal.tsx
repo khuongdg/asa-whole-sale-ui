@@ -56,6 +56,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
     const lots: AvailableLot[] = [];
     shipments.forEach((shp) => {
       shp.items.forEach((item) => {
+        if (item.isWaste) return;
         const remaining = Math.max(
           0,
           item.quantity - item.wasteQty - item.soldQty

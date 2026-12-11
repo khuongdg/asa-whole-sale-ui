@@ -17,6 +17,9 @@ export const SUPPLIERS: Supplier[] = [
 ];
 
 export const PRODUCT_CATALOG: CatalogProduct[] = [
+  { id: 'waste-organic', code: 'RAC-HC', name: 'Rác hữu cơ', unit: 'kg', defaultPrice: 0, isWaste: true },
+  { id: 'waste-packaging', code: 'RAC-BB', name: 'Rác bao bì', unit: 'kg', defaultPrice: 0, isWaste: true },
+  { id: 'waste-other', code: 'RAC-KHAC', name: 'Rác khác', unit: 'kg', defaultPrice: 0, isWaste: true },
   { id: 'prd-01', code: 'NS-CC01', name: 'Cà chua Beef Đà Lạt loại 1', unit: 'kg', defaultPrice: 24500 },
   { id: 'prd-02', code: 'NS-XL02', name: 'Xà lách Romaine thủy canh', unit: 'kg', defaultPrice: 32000 },
   { id: 'prd-03', code: 'NS-KT03', name: 'Khoai tây bi vàng Đà Lạt', unit: 'kg', defaultPrice: 18500 },

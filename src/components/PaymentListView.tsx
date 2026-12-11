@@ -1,8 +1,8 @@
+import { DropdownSelect, pageSizeOptions } from './DropdownSelect';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Filter,
@@ -364,23 +364,15 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
             <label className="mb-1 block text-[11.5px] font-medium text-[#475569]">
               Loại phiếu
             </label>
-            <div className="relative">
-              <select
-                value={typeFilter}
-                onChange={(e) => {
-                  setTypeFilter(e.target.value as '' | PaymentType);
+            <DropdownSelect
+              value={typeFilter}
+              ariaLabel="Lọc loại phiếu"
+              options={[{ value: '', label: 'Tất cả loại' }, { value: 'payment', label: 'Thanh toán' }, { value: 'deposit', label: 'Đặt cọc' }, { value: 'expense_payment', label: 'Phiếu chi' }]}
+              onChange={(nextValue) => {
+                  setTypeFilter(nextValue as '' | PaymentType);
                   setCurrentPage(1);
                 }}
-                aria-label="Lọc loại phiếu"
-                className="h-9 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-white pl-3 pr-8 text-[13px] text-[#0F172A] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
-              >
-                <option value="">Tất cả loại</option>
-                <option value="payment">Thanh toán</option>
-                <option value="deposit">Đặt cọc</option>
-                <option value="expense_payment">Phiếu chi</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-            </div>
+            />
           </div>
 
           <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
@@ -638,23 +630,16 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
             </span>
             <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap md:flex">
               <span>Số dòng:</span>
-              <div className="relative">
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
+              <DropdownSelect
+                value={String(pageSize)}
+                ariaLabel="Số dòng mỗi trang"
+                options={pageSizeOptions}
+                onChange={(nextValue) => {
+                    setPageSize(Number(nextValue));
                     setCurrentPage(1);
                   }}
-                  aria-label="Số dòng mỗi trang"
-                  className="erp-numeric h-7 appearance-none rounded-md border border-[#E2E8F0] bg-white pl-2.5 pr-7 text-[12px] text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
-              </div>
+                compact
+              />
             </div>
           </div>
 

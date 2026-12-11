@@ -5,10 +5,29 @@ import { SalesOrderListView } from './components/SalesOrderListView';
 import { ShipmentListView } from './components/ShipmentListView';
 import { WorkspaceSidebar, type WorkspaceModule } from './components/WorkspaceSidebar';
 import { INITIAL_PAYMENT_VOUCHERS, INITIAL_SALES_ORDERS, INITIAL_SHIPMENTS } from './data/mockData';
-import type { PaymentVoucher, SalesOrder, Shipment } from './types';
+import type { PaymentVoucher, SalesOrder, Shipment, WasteEntryMode } from './types';
 import { formatCurrency, generatePaymentCode } from './utils/format';
 
+const wasteEntryModeKey = 'asa.waste-entry-mode';
+
 export function App() {
+  const [signedOut, setSignedOut] = useState(false);
+  const [wasteEntryMode, setWasteEntryMode] = useState<WasteEntryMode>(() => {
+    try {
+      return localStorage.getItem(wasteEntryModeKey) === 'total' ? 'total' : 'per-item';
+    } catch {
+      return 'per-item';
+    }
+  });
+
+  const changeWasteEntryMode = (mode: WasteEntryMode) => {
+    setWasteEntryMode(mode);
+    try {
+      localStorage.setItem(wasteEntryModeKey, mode);
+    } catch {
+      // The preference still applies in memory when storage is unavailable.
+    }
+  };
   const [activeModule, setActiveModule] = useState<WorkspaceModule>('payments');
   const [shipments, setShipments] = useState<Shipment[]>(INITIAL_SHIPMENTS);
   const [salesOrders, setSalesOrders] =
@@ -206,6 +225,20 @@ export function App() {
     showToast(`Đã xóa phiếu ${target.code}.`);
   };
 
+  if (signedOut) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-[#F8FAFC] p-4 text-[#0F172A]">
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 text-center">
+          <h1 className="font-semibold">Đã đăng xuất khỏi bản demo ASA</h1>
+          <button type="button" onClick={() => setSignedOut(false)}
+            className="mt-4 cursor-pointer rounded-lg bg-[#357ABC] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3274B8]">
+            Mở lại bản demo
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] lg:grid lg:grid-cols-[216px_minmax(0,1fr)]">
       {/* Toast Notification */}
@@ -219,6 +252,9 @@ export function App() {
       <WorkspaceSidebar
         activeModule={activeModule}
         onSelectModule={setActiveModule}
+        wasteEntryMode={wasteEntryMode}
+        onWasteEntryModeChange={changeWasteEntryMode}
+        onLogout={() => setSignedOut(true)}
       />
 
       <main className="w-full min-w-0 px-2 py-5 sm:px-3">
@@ -239,6 +275,7 @@ export function App() {
         ) : null}
         <ShipmentListView
           isActive={activeModule === 'shipments'}
+          wasteEntryMode={wasteEntryMode}
           shipments={shipments}
           onSaveShipment={handleSaveShipment}
         />

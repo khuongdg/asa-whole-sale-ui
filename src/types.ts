@@ -11,6 +11,7 @@ export interface CatalogProduct {
   name: string;
   unit: string;
   defaultPrice: number;
+  isWaste?: boolean;
 }
 
 export interface ShipmentItem {
@@ -23,6 +24,7 @@ export interface ShipmentItem {
   importPrice: number;
   soldQty: number;
   wasteQty: number;
+  isWaste?: boolean;
 }
 
 export interface ShipmentExpense {
@@ -34,6 +36,8 @@ export interface ShipmentExpense {
 
 export type ShipmentStatus = 'active' | 'inactive';
 
+export type WasteEntryMode = 'per-item' | 'total';
+
 export interface Shipment {
   id: string;
   code: string;
@@ -44,6 +48,9 @@ export interface Shipment {
   status: ShipmentStatus;
   items: ShipmentItem[];
   expenses: ShipmentExpense[];
+  note?: string;
+  wasteEntryMode?: WasteEntryMode;
+  totalWasteQty?: number;
 }
 
 export interface Customer {
@@ -76,6 +83,7 @@ export interface SalesOrder {
   customerName: string;
   status: SalesOrderStatus;
   items: SalesOrderItem[];
+  note?: string;
 }
 
 export type PaymentType = 'payment' | 'deposit' | 'expense_payment';

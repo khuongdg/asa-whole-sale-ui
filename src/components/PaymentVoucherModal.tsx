@@ -1,8 +1,8 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { DropdownSelect } from './DropdownSelect';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
-  ChevronDown,
   Plus,
   Trash2,
   Wand2,
@@ -30,6 +30,8 @@ const voucherTypes = [
   { id: 'deposit', label: 'Đặt cọc', createTitle: 'Lập phiếu đặt cọc' },
   { id: 'expense_payment', label: 'Phiếu chi', createTitle: 'Lập phiếu chi' },
 ] as const satisfies ReadonlyArray<{ id: PaymentType; label: string; createTitle: string }>;
+
+const voucherTypeOptions = voucherTypes.map(({ id, label }) => ({ value: id, label }));
 
 interface PaymentVoucherModalProps {
   isOpen: boolean;
@@ -100,7 +102,6 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
   const [paymentRounds, setPaymentRounds] = useState<PaymentRound[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const tabId = useId();
   const formBody = useRef<HTMLDivElement>(null);
   const isReadOnly = mode === 'view';
   const isTypeLocked = mode === 'view' || mode === 'edit';
@@ -684,53 +685,33 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         )}
 
         <div
-          role="tablist"
-          aria-label="Loại phiếu"
-          className="grid shrink-0 grid-cols-3 gap-x-1 border-b border-[#E2E8F0] px-3 sm:flex sm:gap-x-6 sm:px-6"
-        >
-          {voucherTypes.map(({ id, label }, index) => (
-            <button
-              key={id}
-              id={`${tabId}-tab-${id}`}
-              type="button"
-              role="tab"
-              aria-selected={type === id}
-              aria-controls={`${tabId}-panel`}
-              tabIndex={type === id ? 0 : -1}
-              disabled={isTypeLocked && type !== id}
-              onClick={() => handleTypeChange(id)}
-              onKeyDown={(event) => {
-                if (isTypeLocked) return;
-                const tabCount = voucherTypes.length;
-                const nextIndex = {
-                  ArrowLeft: (index - 1 + tabCount) % tabCount,
-                  ArrowRight: (index + 1) % tabCount,
-                  Home: 0,
-                  End: tabCount - 1,
-                }[event.key];
-                if (nextIndex === undefined) return;
-                event.preventDefault();
-                const nextType = voucherTypes[nextIndex].id;
-                handleTypeChange(nextType);
-                document.getElementById(`${tabId}-tab-${nextType}`)?.focus();
-              }}
-              className="min-h-11 whitespace-nowrap border-b-2 border-transparent px-1 text-[12.5px] font-semibold text-[#475569] enabled:cursor-pointer enabled:hover:text-[#1D4ED8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2563EB] disabled:text-[#94A3B8] aria-selected:border-[#2563EB] aria-selected:text-[#1D4ED8]"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div
-          id={`${tabId}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${tabId}-tab-${type}`}
           className="flex min-h-0 flex-1 flex-col bg-white"
         >
           {/* PHẦN HEADER FORM */}
           <section className="relative z-10 shrink-0 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:px-6 sm:py-4">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-12 md:gap-3.5">
-            <div className="col-span-2 md:col-span-4">
+            <div className="relative z-10 min-w-0 md:col-span-2">
+              <div className="mb-1.5 text-[12px] font-medium text-[#334155]">Loại phiếu</div>
+              {isTypeLocked ? (
+                <div className="flex min-h-9 items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[13px]">
+                  {voucherTypeOptions.find((option) => option.value === type)?.label}
+                </div>
+              ) : (
+                <SearchableSelect
+                  ariaLabel="Loại phiếu"
+                  placeholder="Chọn loại phiếu"
+                  searchPlaceholder="Tìm loại phiếu"
+                  clearable={false}
+                  value={type}
+                  options={voucherTypeOptions}
+                  onChange={(value) => {
+                    const selected = voucherTypes.find((option) => option.id === value);
+                    if (selected) handleTypeChange(selected.id);
+                  }}
+                />
+              )}
+            </div>
+            <div className="min-w-0 max-md:col-span-2 max-md:row-start-3 md:col-span-3">
               <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                 Khách hàng <span className="text-[#DC2626]">*</span>
               </label>
@@ -769,7 +750,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
               />
             </div>
 
-            <div className="col-span-2 md:col-span-4">
+            <div className="min-w-0 max-md:col-start-2 max-md:row-start-1 md:col-span-3">
               <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                 Mã phiếu
               </label>
@@ -788,11 +769,11 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAutoGenerateCode}
-                    className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-r-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[12px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                    className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-r-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[12px] md:px-3 font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
                     title="Tự động sinh mã phiếu mới"
                   >
                     <Wand2 className="h-3.5 w-3.5 text-[#2563EB]" />
-                    Tự sinh mã
+                    <span className="hidden md:inline">Tự sinh mã</span>
                   </button>
                 )}
               </div>
@@ -802,22 +783,14 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
               <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                 Trạng thái
               </label>
-              <div className="relative">
-                <select
-                  disabled={isReadOnly}
-                  value={status}
-                  onChange={(e) =>
-                    setStatus(e.target.value as PaymentVoucherStatus)
+              <DropdownSelect
+                value={status}
+                ariaLabel="Trạng thái"
+                options={[{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }]}
+                onChange={(nextValue) => setStatus(nextValue as PaymentVoucherStatus)
                   }
-                  className="h-9 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-white pl-3 pr-8 text-[13px] font-medium text-[#0F172A] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 disabled:cursor-default disabled:bg-[#F8FAFC] disabled:text-[#334155]"
-                >
-                  <option value="open">Open</option>
-                  <option value="done">Done</option>
-                </select>
-                {!isReadOnly && (
-                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-                )}
-              </div>
+                disabled={isReadOnly}
+              />
             </div>
           </div>
         </section>

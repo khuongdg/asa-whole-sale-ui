@@ -10,10 +10,11 @@ interface CatalogPickerModalProps {
   existingItems: ShipmentItem[];
   allowRemoveExisting: boolean;
   onClose: () => void;
+  usesTotalWaste: boolean;
   onConfirm: (selectedItems: ShipmentItem[]) => void;
 }
 
-type ItemInputs = Pick<ShipmentItem, 'quantity' | 'importPrice'>;
+type ItemInputs = Pick<ShipmentItem, 'quantity' | 'importPrice' | 'wasteQty'>;
 
 export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
   isOpen,
@@ -22,6 +23,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
   allowRemoveExisting,
   onClose,
   onConfirm,
+  usesTotalWaste,
 }) => {
   const [search, setSearch] = useState('');
   const [checkedProducts, setCheckedProducts] = useState<Record<string, boolean>>({});
@@ -99,12 +101,14 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
     return draftInputs[product.id] ?? {
       quantity: existing?.quantity ?? 0,
       importPrice: existing?.importPrice ?? product.defaultPrice,
+      wasteQty: existing?.wasteQty ?? 0,
     };
   };
 
   const renderInput = (product: CatalogProduct, field: keyof ItemInputs, disabled: boolean) => {
     const value = getInputs(product)[field];
-    const isQuantity = field === 'quantity';
+    const isQuantity = field !== 'importPrice';
+    const label = { quantity: 'Số lượng', importPrice: 'Giá nhập', wasteQty: 'Rác hủy' }[field];
 
     return (
       <input
@@ -114,7 +118,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
         step={isQuantity ? 'any' : undefined}
         value={value === 0 ? '' : isQuantity ? value : formatNumber(value)}
         placeholder="0"
-        aria-label={`${isQuantity ? 'Số lượng' : 'Giá nhập'} ${product.name}`}
+        aria-label={`${label} ${product.name}`}
         disabled={disabled}
         onChange={(event) => {
           const rawValue = event.target.value;
@@ -141,7 +145,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
         userCode: '',
         ...getInputs(p),
         soldQty: 0,
-        wasteQty: 0,
+        isWaste: p.isWaste,
       }));
 
     if (allowRemoveExisting) {
@@ -162,7 +166,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="animate-modal-in flex max-h-full w-full max-w-[840px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86dvh]"
+        className="animate-modal-in flex max-h-full w-full max-w-[960px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -251,7 +255,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                       </span>
                       <span className="shrink-0 text-[12px] text-[#64748B]">{product.unit}</span>
                     </label>
-                    <div className="mt-2 grid grid-cols-2 gap-2 pl-6">
+                    <div className={`mt-2 grid gap-2 pl-6 ${usesTotalWaste ? 'grid-cols-2' : 'grid-cols-3'}`}>
                       <label className="text-[11px] font-medium text-[#64748B]">
                         Số lượng
                         {renderInput(product, 'quantity', alreadyInTable)}
@@ -260,6 +264,12 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                         Giá nhập
                         {renderInput(product, 'importPrice', alreadyInTable)}
                       </label>
+                      {!usesTotalWaste && (
+                        <label className="text-[11px] font-medium text-[#64748B]">
+                          Rác hủy
+                          {renderInput(product, 'wasteQty', alreadyInTable)}
+                        </label>
+                      )}
                     </div>
                   </div>
                 );
@@ -288,13 +298,14 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                 <th className="w-20 whitespace-nowrap px-3 py-2.5">Đơn vị</th>
                 <th className="w-28 whitespace-nowrap px-3 py-2.5 text-right">Số lượng</th>
                 <th className="w-32 whitespace-nowrap px-3 py-2.5 text-right">Giá nhập</th>
+                {!usesTotalWaste && (<th className="w-28 whitespace-nowrap px-3 py-2.5 text-right">Rác hủy</th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
               {filteredProducts.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={usesTotalWaste ? 6 : 7}
                     className="py-12 text-center text-[13px] text-[#64748B]"
                   >
                     Không tìm thấy mặt hàng nào khớp với từ khóa "{search}"
@@ -347,6 +358,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                       <td className="px-3 py-1.5 text-[#64748B]">{product.unit}</td>
                       <td className="px-3 py-1.5">{renderInput(product, 'quantity', alreadyInTable)}</td>
                       <td className="px-3 py-1.5">{renderInput(product, 'importPrice', alreadyInTable)}</td>
+                      {!usesTotalWaste && (<td className="px-3 py-1.5">{renderInput(product, 'wasteQty', alreadyInTable)}</td>)}
                     </tr>
                   );
                 })
@@ -372,7 +384,8 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
               className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#94A3B8]"
             >
               <Check className="h-3.5 w-3.5" />
-              {allowRemoveExisting ? 'Xác nhận' : 'Xác nhận thêm'} ({selectedCount}) mặt hàng
+              {allowRemoveExisting || selectedCount === 0 ? 'Xác nhận' : 'Xác nhận thêm'}
+              {selectedCount > 0 && ` (${selectedCount}) mặt hàng`}
             </button>
           </div>
         </div>

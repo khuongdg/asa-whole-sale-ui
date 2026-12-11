@@ -1,7 +1,7 @@
+import { DropdownSelect } from './DropdownSelect';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ChevronDown,
   Plus,
   Receipt,
   Trash2,
@@ -73,6 +73,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
   const [customerId, setCustomerId] = useState('');
   const [saleDate, setSaleDate] = useState('');
   const [code, setCode] = useState('');
+  const [note, setNote] = useState('');
   const [status, setStatus] = useState<SalesOrderStatus>('pending');
   const [items, setItems] = useState<SalesOrderItem[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
@@ -113,6 +114,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setErrorMsg('');
+    setNote(mode === 'create' ? '' : order?.note ?? '');
     setActiveTab('items');
     if ((mode === 'edit' || mode === 'view') && order) {
       setCustomerId(order.customerId);
@@ -232,6 +234,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
 
     const customer = CUSTOMERS.find((c) => c.id === customerId);
     const payload: SalesOrder = {
+      note: note.trim() || undefined,
       id: mode === 'edit' && order ? order.id : `so-${Date.now()}`,
       code: mode === 'edit' && order ? order.code : code.trim().toUpperCase(),
       saleDate,
@@ -364,29 +367,18 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                 Thông tin chung
               </h3>
 
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-12 md:gap-3.5">
-                <div className="md:col-span-4">
+              <div className={`grid gap-2 md:grid-cols-12 md:gap-3.5 ${mode === 'create' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                <div className={`md:col-span-4 ${mode === 'create' ? 'max-md:col-span-2' : ''}`}>
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Khách hàng <span className="text-[#DC2626]">*</span>
                   </label>
-                  <div className="relative">
-                    <select
-                      disabled={isReadOnly}
-                      value={customerId}
-                      onChange={(e) => setCustomerId(e.target.value)}
-                      className="h-9 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-white pl-3 pr-8 text-[13px] text-[#0F172A] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 disabled:cursor-default disabled:bg-[#F8FAFC] disabled:text-[#334155]"
-                    >
-                      <option value="">-- Chọn khách hàng --</option>
-                      {CUSTOMERS.map((cus) => (
-                        <option key={cus.id} value={cus.id}>
-                          {cus.code} — {cus.name}
-                        </option>
-                      ))}
-                    </select>
-                    {!isReadOnly && (
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-                    )}
-                  </div>
+                  <DropdownSelect
+                    value={customerId}
+                    ariaLabel="Khách hàng"
+                    options={[{ value: '', label: 'Chọn khách hàng' }, ...CUSTOMERS.map(({ id, code, name }) => ({ value: id, label: `${code} — ${name}` }))]}
+                    onChange={(nextValue) => setCustomerId(nextValue)}
+                    disabled={isReadOnly}
+                  />
                 </div>
 
                 <div className="md:col-span-2">
@@ -402,7 +394,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                   />
                 </div>
 
-                <div className="md:col-span-4">
+                <div className={`md:col-span-4 ${mode === 'create' ? 'max-md:col-span-2' : ''}`}>
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Mã phiếu
                   </label>
@@ -431,27 +423,18 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                   </div>
                 </div>
 
-                <div className="md:col-span-2">
+                <div className={`min-w-0 md:col-span-2 ${mode === 'create' ? 'max-md:col-start-2 max-md:row-start-2' : ''}`}>
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Trạng thái
                   </label>
-                  <div className="relative">
-                    <select
-                      disabled={isReadOnly}
-                      value={status}
-                      onChange={(e) =>
-                        setStatus(e.target.value as SalesOrderStatus)
+                  <DropdownSelect
+                    value={status}
+                    ariaLabel="Trạng thái"
+                    options={[{ value: 'pending', label: 'Chờ xác nhận' }, { value: 'completed', label: 'Hoàn thành' }, { value: 'cancelled', label: 'Đã hủy' }]}
+                    onChange={(nextValue) => setStatus(nextValue as SalesOrderStatus)
                       }
-                      className="h-9 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-white pl-3 pr-8 text-[13px] font-medium text-[#0F172A] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 disabled:cursor-default disabled:bg-[#F8FAFC] disabled:text-[#334155]"
-                    >
-                      <option value="pending">Chờ xác nhận</option>
-                      <option value="completed">Hoàn thành</option>
-                      <option value="cancelled">Đã hủy</option>
-                    </select>
-                    {!isReadOnly && (
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-                    )}
-                  </div>
+                    disabled={isReadOnly}
+                  />
                 </div>
               </div>
             </section>
@@ -789,7 +772,20 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
           </div>
 
           {/* Footer Summary Cards & Actions */}
-          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-end">
+          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4">
+            {(!isReadOnly || note) && (
+              <label className="block text-[12px] font-medium text-[#334155]">
+                Ghi chú
+                <textarea
+                  rows={2}
+                  value={note}
+                  readOnly={isReadOnly}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="Nhập ghi chú phiếu bán hàng"
+                  className="mt-1 block w-full resize-none rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"
+                />
+              </label>
+            )}
             <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
               {isReadOnly ? (
                 <button

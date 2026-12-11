@@ -1,7 +1,8 @@
+import { DropdownSelect, pageSizeOptions } from './DropdownSelect';
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Eye, Filter, Pencil, Plus, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Filter, Pencil, Plus, Search, X } from 'lucide-react';
 import { SUPPLIERS } from '../data/mockData';
-import type { Shipment, ShipmentStatus } from '../types';
+import type { Shipment, ShipmentStatus, WasteEntryMode } from '../types';
 import { formatNumber, formatDate, getShipmentSummary } from '../utils/format';
 import { SearchableSelect } from './SearchableSelect';
 import { ShipmentDrawer } from './ShipmentDrawer';
@@ -22,11 +23,12 @@ const STATUS_LABEL: Record<
 
 interface ShipmentListViewProps {
   isActive: boolean;
+  wasteEntryMode: WasteEntryMode;
   shipments: Shipment[];
   onSaveShipment: (shipment: Shipment, isNew: boolean) => boolean;
 }
 
-export function ShipmentListView({ isActive, shipments, onSaveShipment }: ShipmentListViewProps) {
+export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEntryMode }: ShipmentListViewProps) {
   // Filter states
   const [keyword, setKeyword] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -449,23 +451,16 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
             </span>
             <div className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap md:flex">
               <span>Số dòng:</span>
-              <div className="relative">
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
+              <DropdownSelect
+                value={String(pageSize)}
+                ariaLabel="Số dòng mỗi trang"
+                options={pageSizeOptions}
+                onChange={(nextValue) => {
+                    setPageSize(Number(nextValue));
                     setCurrentPage(1);
                   }}
-                  aria-label="Số dòng mỗi trang"
-                  className="erp-numeric h-7 appearance-none rounded-md border border-[#E2E8F0] bg-white pl-2.5 pr-7 text-[12px] text-[#0F172A] focus:border-[#2563EB] focus:outline-none"
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
-              </div>
+                compact
+              />
             </div>
           </div>
 
@@ -525,6 +520,7 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment }: Shipme
         mode={drawerMode}
         shipment={activeShipment}
         existingCount={shipments.length}
+        wasteEntryMode={wasteEntryMode}
         onClose={() => setDrawerOpen(false)}
         onSave={handleSaveShipment}
       />
