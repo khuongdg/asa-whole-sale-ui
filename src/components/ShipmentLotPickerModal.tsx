@@ -42,6 +42,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
   onConfirm,
 }) => {
   const [search, setSearch] = useState('');
+  const [showSelectedOnly, setShowSelectedOnly] = useState(false);
   const [draftInputs, setDraftInputs] = useState<Record<string, Partial<LotInputs>>>({});
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -103,6 +104,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setSearch('');
+    setShowSelectedOnly(false);
     setDraftInputs({});
     setSelectedKeys(new Set(existingKeys));
     if (window.matchMedia('(pointer: fine)').matches) {
@@ -121,15 +123,17 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
 
   const filteredLots = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return availableLots;
-    return availableLots.filter(
-      (lot) =>
+    return availableLots.filter((lot) => {
+      if (showSelectedOnly && !selectedKeys.has(lot.lotKey)) return false;
+      if (!q) return true;
+      return (
         lot.shipmentCode.toLowerCase().includes(q) ||
         lot.productCode.toLowerCase().includes(q) ||
         lot.productName.toLowerCase().includes(q) ||
         lot.supplierName.toLowerCase().includes(q)
-    );
-  }, [availableLots, search]);
+      );
+    });
+  }, [availableLots, search, showSelectedOnly, selectedKeys]);
 
   const selectedLots = availableLots.filter((lot) => selectedKeys.has(lot.lotKey));
   const getQuantityLimit = (lot: AvailableLot) => {
@@ -244,7 +248,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="animate-modal-in flex max-h-full w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:max-h-[86dvh]"
+        className="animate-modal-in flex h-full max-h-full w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-[86dvh] sm:max-h-[86dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -284,13 +288,26 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
               className="h-8.5 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] pl-8.5 pr-3 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
             />
           </div>
-          <div className="shrink-0 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1.5 text-[12px] text-[#475569] sm:px-3">
+          <button
+            type="button"
+            onClick={() => setShowSelectedOnly((prev) => !prev)}
+            title={
+              showSelectedOnly
+                ? 'Nhấn để hiển thị tất cả lô hàng'
+                : 'Nhấn để lọc các lô hàng đã chọn'
+            }
+            className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-2 py-1.5 text-[12px] transition-colors sm:px-3 ${
+              showSelectedOnly
+                ? 'border-[#2563EB] bg-[#EFF6FF] font-medium text-[#1D4ED8]'
+                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:bg-[#F1F5F9]'
+            }`}
+          >
             Đã chọn:{' '}
             <span className="erp-numeric font-semibold text-[#2563EB]">
               {selectedLots.length}
             </span>{' '}
             <span className="sr-only sm:not-sr-only">mặt hàng</span>
-          </div>
+          </button>
         </div>
 
         {/* Table / Mobile Cards */}

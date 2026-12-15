@@ -15,6 +15,7 @@ interface SearchableSelectProps {
   ariaLabel?: string;
   clearable?: boolean;
   searchPlaceholder?: string;
+  disabled?: boolean;
 }
 
 function normalizeSearchText(text: string) {
@@ -29,6 +30,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   ariaLabel,
   clearable = true,
   searchPlaceholder,
+  disabled = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -84,31 +86,36 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     >
       <input
         type="text"
+        disabled={disabled}
         value={displayValue}
         onKeyDown={(event) => {
           if (!isOpen || event.key !== 'Enter') return;
           event.preventDefault();
           if (filteredOptions.length === 1) handleSelect(filteredOptions[0].value);
         }}
-        onClick={() => setIsOpen(true)}
+        onClick={() => {
+          if (!disabled) setIsOpen(true);
+        }}
         onFocus={() => {
+          if (disabled) return;
           setQuery('');
           setIsOpen(true);
         }}
         onChange={(e) => {
+          if (disabled) return;
           setQuery(e.target.value);
           if (!isOpen) setIsOpen(true);
         }}
         placeholder={isOpen && searchPlaceholder ? searchPlaceholder : selectedOption?.label ?? placeholder}
         aria-label={ariaLabel}
-        className={`h-9 w-full rounded-lg border border-[#E2E8F0] bg-white pl-3 pr-8 text-[13px] text-[#0F172A] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 ${
+        className={`h-9 w-full rounded-lg border border-[#E2E8F0] bg-white pl-3 pr-8 text-[13px] text-[#0F172A] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 disabled:cursor-default disabled:bg-[#F8FAFC] disabled:text-[#334155] ${
           selectedOption && !isOpen
             ? 'placeholder:text-[#0F172A]'
             : 'placeholder:text-[#0F172A]/80'
         }`}
       />
 
-      {value && clearable ? (
+      {value && clearable && !disabled ? (
         <button
           type="button"
           onClick={() => handleSelect('')}

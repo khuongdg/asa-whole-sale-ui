@@ -1,26 +1,23 @@
 import { DropdownSelect, pageSizeOptions } from './DropdownSelect';
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Filter,
   Pencil,
   Plus,
   Search,
-  Trash2,
   X,
 } from 'lucide-react';
 import { CUSTOMERS } from '../data/mockData';
 import {
   PaymentType,
   PaymentVoucher,
-  PaymentVoucherStatus,
   SalesOrder,
 } from '../types';
 import { formatCurrency, formatDate, formatNumber } from '../utils/format';
-import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import { PaymentVoucherModal } from './PaymentVoucherModal';
 import { SearchableSelect } from './SearchableSelect';
 
@@ -30,7 +27,8 @@ interface PaymentListViewProps {
   onSaveVoucher: (
     voucherData: PaymentVoucher,
     isNew: boolean,
-    splitDepositAmount: number
+    splitDepositAmount: number,
+    excessAction?: 'split_deposit' | 'refund'
   ) => void;
   onDeleteVoucher: (voucherId: string) => void;
 }
@@ -53,19 +51,60 @@ const TYPE_BADGE: Record<
   },
 };
 
-const STATUS_BADGE: Record<
-  PaymentVoucherStatus,
-  { label: string; className: string }
-> = {
-  open: {
-    label: 'Đang mở',
-    className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
-  },
-  done: {
-    label: 'Hoàn thành',
-    className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
-  },
-};
+function getVoucherDisplayTotal(v: PaymentVoucher): number {
+  if (v.totalAmount > 0) return v.totalAmount;
+  if (v.type === 'payment') {
+    const paidDocsTotal = (v.allocations || [])
+      .filter(
+        (al) =>
+          (al.refType === 'sales_order' || al.refType === 'shipment') &&
+          al.selected &&
+          !al.id.startsWith('alloc-round-')
+      )
+      .reduce(
+        (sum, al) =>
+          sum + (Number(al.originalAmount || al.allocatedAmount) || 0),
+        0
+      );
+    if (paidDocsTotal > 0) return paidDocsTotal;
+  }
+  return v.totalAmount;
+}
+
+function isVoucherPaidDone(v: PaymentVoucher): boolean {
+  if (v.type === 'deposit') return Boolean(v.isDepositUsed);
+  if (v.type === 'expense_payment') return v.status === 'done';
+  const hasPaidSalesOrder = (v.allocations || []).some(
+    (al) =>
+      al.refType === 'sales_order' &&
+      al.selected &&
+      !al.id.startsWith('alloc-round-')
+  );
+  return v.status === 'done' && (Boolean(v.isDepositUsed) || hasPaidSalesOrder);
+}
+
+function getStatusBadge(v: PaymentVoucher): { label: string; className: string } {
+  if (v.type === 'deposit') {
+    return isVoucherPaidDone(v)
+      ? {
+          label: 'Đã sử dụng',
+          className: 'border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]',
+        }
+      : {
+          label: 'Chưa sử dụng',
+          className: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]',
+        };
+  }
+  return isVoucherPaidDone(v)
+    ? {
+        label: 'Đã thanh toán',
+        className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
+      }
+    : {
+        label: 'Chờ thanh toán',
+        className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
+      };
+}
 
 export const PaymentListView: React.FC<PaymentListViewProps> = ({
   vouchers,
@@ -86,14 +125,12 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState<'create' | 'edit'>(
+  const [modalMode, setModalMode] = useState<'create' | 'view' | 'edit'>(
     'create'
   );
   const [activeVoucher, setActiveVoucher] = useState<PaymentVoucher | null>(
     null
   );
-  const [deleteTarget, setDeleteTarget] = useState<PaymentVoucher | null>(null);
-  useBodyScrollLock(Boolean(deleteTarget));
 
   const depositUsedMap = useMemo(() => {
     const map: Record<string, number> = {};
@@ -155,6 +192,11 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
         al.selected &&
         !al.id.startsWith('alloc-round-')
     );
+    if (docRows.length === 0) {
+      return v.isDepositUsed
+        ? { text: 'Đã đối trừ', className: 'text-[#64748B]' }
+        : { text: 'Chưa đối trừ', className: 'text-[#1D4ED8]' };
+    }
     const totalOrig = docRows.reduce(
       (sum, al) => sum + (Number(al.originalAmount) || 0),
       0
@@ -229,8 +271,10 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
     setModalOpen(true);
   };
 
-  const openEditModal = (v: PaymentVoucher) => {
-    setModalMode('edit');
+  const isVoucherReadOnly = (v: PaymentVoucher) => isVoucherPaidDone(v);
+
+  const openVoucherDetails = (v: PaymentVoucher) => {
+    setModalMode(isVoucherReadOnly(v) ? 'view' : 'edit');
     setActiveVoucher(v);
     setModalOpen(true);
   };
@@ -238,9 +282,10 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
   const handleSave = (
     voucherData: PaymentVoucher,
     isNew: boolean,
-    splitDepositAmount: number
+    splitDepositAmount: number,
+    excessAction?: 'split_deposit' | 'refund'
   ) => {
-    onSaveVoucher(voucherData, isNew, splitDepositAmount);
+    onSaveVoucher(voucherData, isNew, splitDepositAmount, excessAction);
     if (isNew) setCurrentPage(1);
     setModalOpen(false);
   };
@@ -360,30 +405,27 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
             />
           </div>
 
-          <div className="w-full sm:w-32">
+          <div className="w-full min-w-0 sm:w-40">
             <label className="mb-1 block text-[11.5px] font-medium text-[#475569]">
               Loại phiếu
             </label>
-            <DropdownSelect
+            <SearchableSelect
               value={typeFilter}
-              ariaLabel="Lọc loại phiếu"
-              options={[{ value: '', label: 'Tất cả loại' }, { value: 'payment', label: 'Thanh toán' }, { value: 'deposit', label: 'Đặt cọc' }, { value: 'expense_payment', label: 'Phiếu chi' }]}
               onChange={(nextValue) => {
-                  setTypeFilter(nextValue as '' | PaymentType);
-                  setCurrentPage(1);
-                }}
+                setTypeFilter(nextValue as '' | PaymentType);
+                setCurrentPage(1);
+              }}
+              options={[
+                { value: 'payment', label: 'Thanh toán' },
+                { value: 'deposit', label: 'Đặt cọc' },
+                { value: 'expense_payment', label: 'Phiếu chi' },
+              ]}
+              placeholder="Tất cả loại"
+              ariaLabel="Lọc loại phiếu"
             />
           </div>
 
           <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-            <button
-              type="submit"
-              className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] sm:flex-initial"
-            >
-              <Search className="h-3.5 w-3.5" />
-              Tìm kiếm
-            </button>
-
             <button
               type="button"
               onClick={openCreateModal}
@@ -407,13 +449,13 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
           ) : (
             paginatedVouchers.map((v) => {
               const typeBadge = TYPE_BADGE[v.type];
-              const statusBadge = STATUS_BADGE[v.status];
-              const subInfo = getVoucherSubInfo(v);
+              const statusBadge = getStatusBadge(v);
+              const readOnly = isVoucherReadOnly(v);
 
               return (
                 <div
                   key={v.id}
-                  onClick={() => openEditModal(v)}
+                  onClick={() => openVoucherDetails(v)}
                   className="cursor-pointer bg-white p-3.5 transition-colors active:bg-[#F8FAFC]"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -447,15 +489,8 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                     {v.customerName}
                   </div>
                   <div className="mt-2 flex items-center justify-end rounded-lg border border-[#F1F5F9] bg-[#F8FAFC] px-3 py-2">
-                    <div className="text-right">
-                      <div className="erp-numeric text-[13.5px] font-bold text-[#0F172A]">
-                        {formatCurrency(v.totalAmount)}
-                      </div>
-                      <div
-                        className={`erp-numeric text-[11px] font-medium ${subInfo.className}`}
-                      >
-                        {subInfo.text}
-                      </div>
+                    <div className="erp-numeric text-right text-[13.5px] font-bold text-[#0F172A]">
+                      {formatCurrency(getVoucherDisplayTotal(v))}
                     </div>
                   </div>
 
@@ -465,19 +500,20 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                   >
                     <button
                       type="button"
-                      onClick={() => openEditModal(v)}
+                      onClick={() => openVoucherDetails(v)}
                       className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[12px] font-medium text-[#475569]"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Sửa
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(v)}
-                      className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2.5 text-[12px] font-medium text-[#DC2626]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Xóa
+                      {readOnly ? (
+                        <>
+                          <Eye className="h-3.5 w-3.5" />
+                          Xem
+                        </>
+                      ) : (
+                        <>
+                          <Pencil className="h-3.5 w-3.5" />
+                          Sửa
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>
@@ -524,13 +560,13 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
               ) : (
                 paginatedVouchers.map((v) => {
                   const typeBadge = TYPE_BADGE[v.type];
-                  const statusBadge = STATUS_BADGE[v.status];
-                  const subInfo = getVoucherSubInfo(v);
+                  const statusBadge = getStatusBadge(v);
+                  const readOnly = isVoucherReadOnly(v);
 
                   return (
                     <tr
                       key={v.id}
-                      onClick={() => openEditModal(v)}
+                      onClick={() => openVoucherDetails(v)}
                       className="group h-[40px] cursor-pointer bg-white transition-colors hover:bg-[#F8FAFC]"
                     >
                       <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5">
@@ -544,11 +580,6 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                           >
                             {v.code}
                           </span>
-                          {v.type === 'deposit' && v.isDepositUsed && (
-                            <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-medium text-[#64748B]">
-                              Đã đối trừ
-                            </span>
-                          )}
                         </div>
                         <div className="erp-numeric mt-0.5 text-[11.5px] font-normal text-[#64748B]">
                           Ngày lập: {formatDate(v.createdAt) || '—'}
@@ -568,12 +599,7 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right">
                         <div className="font-semibold text-[#0F172A]">
-                          {formatCurrency(v.totalAmount)}
-                        </div>
-                        <div
-                          className={`text-[11px] font-medium ${subInfo.className}`}
-                        >
-                          {subInfo.text}
+                          {formatCurrency(getVoucherDisplayTotal(v))}
                         </div>
                       </td>
                       <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-center">
@@ -590,19 +616,15 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => openEditModal(v)}
+                            onClick={() => openVoucherDetails(v)}
                             className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#64748B] transition-colors hover:bg-[#EFF6FF] hover:text-[#2563EB]"
-                            title="Chỉnh sửa phiếu"
+                            title={readOnly ? 'Xem chi tiết' : 'Chỉnh sửa phiếu'}
                           >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(v)}
-                            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#64748B] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
-                            title="Xóa phiếu"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            {readOnly ? (
+                              <Eye className="h-3.5 w-3.5" />
+                            ) : (
+                              <Pencil className="h-3.5 w-3.5" />
+                            )}
                           </button>
                         </div>
                       </td>
@@ -698,59 +720,6 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
       />
-
-      {/* Delete Confirmation Modal */}
-      {deleteTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#0F172A]/40 p-4 backdrop-blur-[2px]"
-          onClick={() => setDeleteTarget(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="animate-modal-in w-full max-w-[420px] overflow-hidden rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-2xl"
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FEF2F2] text-[#DC2626]">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-[15px] font-semibold text-[#0F172A]">
-                  Xác nhận xóa phiếu
-                </h3>
-                <p className="mt-1 text-[13px] leading-relaxed text-[#475569]">
-                  Bạn có chắc chắn muốn xóa phiếu{' '}
-                  <strong className="erp-code text-[#0F172A]">
-                    {deleteTarget.code}
-                  </strong>{' '}
-                  ({deleteTarget.customerName}) không?
-                  {deleteTarget.type === 'payment' &&
-                    ' Các phiếu đặt cọc đã đối trừ trong phiếu này sẽ được khôi phục lại quỹ cọc.'}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                className="h-8.5 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F8FAFC]"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onDeleteVoucher(deleteTarget.id);
-                  setDeleteTarget(null);
-                }}
-                className="h-8.5 cursor-pointer rounded-lg bg-[#DC2626] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#B91C1C]"
-              >
-                Xóa phiếu
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 };

@@ -214,14 +214,6 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEnt
 
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <button
-              type="submit"
-              className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] sm:flex-initial"
-            >
-              <Search className="h-3.5 w-3.5" />
-              Tìm kiếm
-            </button>
-
-            <button
               type="button"
               onClick={openCreateDrawer}
               className="flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[linear-gradient(135deg,#357ABC_0%,#1B458E_65%,#1C3D7E_100%)] px-3 text-[13px] font-semibold text-white shadow-xs transition-all hover:brightness-110 active:scale-[0.99] sm:px-4"

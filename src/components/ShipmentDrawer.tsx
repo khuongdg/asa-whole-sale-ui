@@ -1,11 +1,9 @@
-import { DropdownSelect } from './DropdownSelect';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Plus,
   Trash2,
   Truck,
-  Wand2,
   X,
 } from 'lucide-react';
 import {
@@ -27,6 +25,8 @@ import {
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import type { WasteEntryMode } from '../types';
 import { CatalogPickerModal } from './CatalogPickerModal';
+import { ExpensePickerModal } from './ExpensePickerModal';
+import { SearchableSelect } from './SearchableSelect';
 
 const goodsCatalog = PRODUCT_CATALOG.filter((product) => !product.isWaste);
 const legacyWasteProduct = PRODUCT_CATALOG.find((product) => product.id === 'waste-other');
@@ -70,6 +70,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   onSave,
 }) => {
   const [supplierId, setSupplierId] = useState('');
+  const [voucherCode, setVoucherCode] = useState('');
   const [licensePlate, setLicensePlate] = useState('');
   const [code, setCode] = useState('');
   const [note, setNote] = useState('');
@@ -79,6 +80,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   const [expenses, setExpenses] = useState<ShipmentExpense[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
+  const [isExpensePickerOpen, setIsExpensePickerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<(typeof shipmentTabs)[number]['id']>('items');
   const tabId = useId();
 
@@ -95,6 +97,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
     setActiveTab('items');
     if ((mode === 'edit' || mode === 'view') && shipment) {
       setSupplierId(shipment.supplierId);
+      setVoucherCode(shipment.voucherCode ?? shipment.code);
       setLicensePlate(shipment.licensePlate);
       setCode(shipment.code);
       setReceivedDate(shipment.createdAt);
@@ -118,8 +121,9 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       setExpenses(shipment.expenses.map((ex) => ({ ...ex })));
     } else {
       setSupplierId(SUPPLIERS[0]?.id ?? '');
+      setVoucherCode('');
       setLicensePlate('');
-      setCode(generateShipmentCode(existingCount));
+      setCode('');
       const now = new Date();
       const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
       setReceivedDate(localDate.toISOString().slice(0, 10));
@@ -136,13 +140,13 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   }, [isOpen, mode, shipment, existingCount]);
 
   useEffect(() => {
-    if (!isOpen || isCatalogOpen) return;
+    if (!isOpen || isCatalogOpen || isExpensePickerOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isCatalogOpen, onClose]);
+  }, [isOpen, isCatalogOpen, isExpensePickerOpen, onClose]);
 
   const totals = useMemo(
     () => calcShipmentTotals(items, expenses),
@@ -150,15 +154,6 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   );
 
   if (!isOpen) return null;
-
-  const handleAutoGenerateCode = () => {
-    const rand = String(Math.floor(100 + Math.random() * 900));
-    const now = new Date();
-    const yy = String(now.getFullYear()).slice(-2);
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    setCode(`CX-${yy}${mm}${dd}-${rand}`);
-  };
 
   const handleAddCatalogItems = (newItems: ShipmentItem[]) => {
     setItems((prev) => {
@@ -184,7 +179,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
   const updateItemField = (
     id: string,
-    field: 'userCode' | 'quantity' | 'importPrice' | 'wasteQty',
+    field: 'userCode' | 'quantity' | 'importPrice' | 'wasteQty' | 'note',
     value: string
   ) => {
     setItems((prev) =>
@@ -192,6 +187,9 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
         if (item.id !== id) return item;
         if (field === 'userCode') {
           return { ...item, userCode: value.toUpperCase() };
+        }
+        if (field === 'note') {
+          return { ...item, note: value };
         }
         return { ...item, [field]: Math.max(0, Number(value) || 0) };
       })
@@ -202,16 +200,13 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const addExpenseRow = () => {
-    setExpenses((prev) => [
-      ...prev,
-      {
-        id: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name: '',
-        quantity: 1,
-        unitPrice: 0,
-      },
-    ]);
+  const handleAddPickedExpenses = (newExpenses: ShipmentExpense[]) => {
+    setExpenses((prev) => {
+      const cleaned = prev.filter(
+        (ex) => ex.name.trim() !== '' || ex.unitPrice > 0
+      );
+      return [...cleaned, ...newExpenses];
+    });
   };
 
   const updateExpenseField = (
@@ -263,9 +258,15 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
     const supplier = SUPPLIERS.find((s) => s.id === supplierId);
 
+    const generatedVoucherCode =
+      mode === 'create'
+        ? generateShipmentCode(existingCount).replace(/^CX-/, 'PX-')
+        : voucherCode || shipment?.voucherCode || shipment?.code || '';
+
     const payload: Shipment = {
       id: mode === 'edit' && shipment ? shipment.id : `shp-${Date.now()}`,
-      code: code.trim().toUpperCase(),
+      voucherCode: generatedVoucherCode,
+      code: code.trim().toUpperCase() || generatedVoucherCode,
       licensePlate: licensePlate.trim().toUpperCase(),
       supplierId,
       supplierName: supplier?.name ?? 'Nhà cung cấp',
@@ -298,7 +299,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   const addExpenseButton = (
     <button
       type="button"
-      onClick={addExpenseRow}
+      onClick={() => setIsExpensePickerOpen(true)}
       className="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-3 text-[12px] font-medium text-[#3274B8] shadow-2xs transition-colors hover:bg-[#3274B8] hover:text-white"
     >
       <Plus className="h-3.5 w-3.5" />
@@ -330,7 +331,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   const emptyExpensesArea = renderEmptyArea(
     'Chưa có chi phí phát sinh.',
     'Thêm chi phí',
-    addExpenseRow
+    () => setIsExpensePickerOpen(true)
   );
 
   const summaryCards = [
@@ -402,14 +403,32 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
               </h3>
 
               <div className="grid grid-cols-2 gap-x-3.5 gap-y-2 md:grid-cols-12 md:gap-3.5">
+                <div className="col-span-2 min-w-0 md:col-span-2">
+                  <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
+                    Mã phiếu
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={voucherCode}
+                    placeholder="Tự sinh sau khi tạo"
+                    className="erp-code h-9 w-full cursor-default rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[13px] font-medium uppercase text-[#64748B] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] focus:outline-none"
+                  />
+                </div>
+
                 <div className="col-span-2 min-w-0 md:col-span-4">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Nhà cung cấp <span className="text-[#DC2626]">*</span>
                   </label>
-                  <DropdownSelect
+                  <SearchableSelect
                     value={supplierId}
                     ariaLabel="Nhà cung cấp"
-                    options={[{ value: '', label: 'Chọn nhà cung cấp' }, ...SUPPLIERS.map(({ id, code, name }) => ({ value: id, label: `${code} — ${name}` }))]}
+                    placeholder="Chọn nhà cung cấp"
+                    options={SUPPLIERS.map(({ id, code, name }) => ({
+                      value: id,
+                      label: `${code} — ${name}`,
+                      subLabel: name,
+                    }))}
                     onChange={(nextValue) => setSupplierId(nextValue)}
                     disabled={isReadOnly}
                   />
@@ -428,7 +447,21 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   </label>
                 </div>
 
-                <div className="md:col-span-2">
+                <div className="min-w-0 md:col-span-2">
+                  <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
+                    Mã chuyến xe
+                  </label>
+                  <input
+                    type="text"
+                    readOnly={isReadOnly}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    placeholder="VD: CX-261207-001"
+                    className="erp-code h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium uppercase text-[#0F172A] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155] read-only:focus:ring-0"
+                  />
+                </div>
+
+                <div className="col-span-2 md:col-span-2">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Biển số xe
                   </label>
@@ -442,35 +475,6 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                     placeholder="VD: 29C-542.19"
                     className="erp-code h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium uppercase text-[#0F172A] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155] read-only:focus:ring-0"
                   />
-                </div>
-
-                <div className="col-span-2 min-w-0 md:col-span-4">
-                  <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
-                    Mã chuyến xe
-                  </label>
-                  <div className="flex rounded-lg shadow-2xs">
-                    <input
-                      type="text"
-                      readOnly={isReadOnly}
-                      value={code}
-                      onChange={(e) => setCode(e.target.value.toUpperCase())}
-                      placeholder="VD: CX-261207-001"
-                      className={`erp-code h-9 flex-1 border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium uppercase text-[#0F172A] transition-all focus:z-10 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155] read-only:focus:ring-0 ${
-                        isReadOnly ? 'rounded-lg' : 'rounded-l-lg border-r-0'
-                      }`}
-                    />
-                    {!isReadOnly && (
-                      <button
-                        type="button"
-                        onClick={handleAutoGenerateCode}
-                        className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-r-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[12px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
-                        title="Tự động sinh mã chuyến xe mới"
-                      >
-                        <Wand2 className="h-3.5 w-3.5 text-[#2563EB]" />
-                        Tự sinh mã
-                      </button>
-                    )}
-                  </div>
                 </div>
               </div>
             </section>
@@ -544,12 +548,11 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   emptyGoodsArea
                 ) : (
                   items.map((item) => {
-                    const netQty = Math.max(
-                      0,
-                      (Number(item.quantity) || 0) -
-                        (Number(item.wasteQty) || 0)
-                    );
-                    const lineAmount = netQty * (Number(item.importPrice) || 0);
+                    const totalQty =
+                      (Number(item.quantity) || 0) +
+                      (Number(item.wasteQty) || 0);
+                    const lineAmount =
+                      totalQty * (Number(item.importPrice) || 0);
 
                     return (
                       <div
@@ -558,12 +561,12 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="erp-code text-[11.5px] font-semibold text-[#1C3D7E]">
-                              {item.code}
-                            </span>
                             <div className="text-[13px] font-semibold text-[#0F172A]">
                               {item.name}
                             </div>
+                            <span className="erp-code text-[11.5px] font-semibold text-[#1C3D7E]">
+                              {item.code} · {getProductUnit(item.productId)}
+                            </span>
                           </div>
                           {!isReadOnly && (
                             <button
@@ -662,6 +665,22 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                           )}
                         </div>
 
+                        <div className="mt-2">
+                          <label className="mb-0.5 block text-[11px] font-medium text-[#64748B]">
+                            Ghi chú
+                          </label>
+                          <input
+                            type="text"
+                            readOnly={isReadOnly}
+                            value={item.note ?? ''}
+                            onChange={(e) =>
+                              updateItemField(item.id, 'note', e.target.value)
+                            }
+                            placeholder={isReadOnly ? '-' : 'Nhập ghi chú...'}
+                            className="h-8 w-full rounded-md border border-[#E2E8F0] bg-white px-2 text-[12px] text-[#0F172A] read-only:bg-[#F8FAFC]"
+                          />
+                        </div>
+
                         <div className="mt-2.5 flex items-center justify-between rounded-lg bg-[#F8FAFC] px-2.5 py-1.5 text-[12px]">
                           <span className="text-[#64748B]">Thành tiền</span>
                           <span className="erp-numeric font-bold text-[#0F172A]">
@@ -676,14 +695,14 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
               {/* Desktop Goods Table */}
               <div className="hidden min-h-0 overflow-auto overscroll-contain rounded-xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.03)] md:block">
-                <table className="w-full min-w-[960px] border-collapse text-left">
+                <table className="w-full min-w-[1060px] border-collapse text-left">
                   <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                     <tr>
-                      <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
-                        Mã hàng
-                      </th>
-                      <th className="min-w-[190px] whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
+                      <th className="min-w-[200px] whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
                         Tên hàng
+                      </th>
+                      <th className="w-20 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-center">
+                        Đơn vị
                       </th>
                       <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
                         Mã user nhập
@@ -693,6 +712,9 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       </th>
                       <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Giá nhập
+                      </th>
+                      <th className="min-w-[160px] whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
+                        Ghi chú
                       </th>
                       {!usesTotalWaste && (
                         <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
@@ -713,7 +735,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                     {items.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={(isReadOnly ? 7 : 8) - Number(usesTotalWaste)}
+                          colSpan={(isReadOnly ? 8 : 9) - Number(usesTotalWaste)}
                           className="p-0"
                         >
                           {emptyGoodsArea}
@@ -721,24 +743,27 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       </tr>
                     ) : (
                       items.map((item, idx) => {
-                        const netQty = Math.max(
-                          0,
-                          (Number(item.quantity) || 0) -
-                            (Number(item.wasteQty) || 0)
-                        );
+                        const totalQty =
+                          (Number(item.quantity) || 0) +
+                          (Number(item.wasteQty) || 0);
                         const lineAmount =
-                          netQty * (Number(item.importPrice) || 0);
+                          totalQty * (Number(item.importPrice) || 0);
 
                         return (
                           <tr
                             key={item.id}
                             className="bg-white transition-colors hover:bg-[#F8FAFC]"
                           >
-                            <td className="erp-code whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-[12px] font-medium text-[#1C3D7E]">
-                              {item.code} <span className="text-[#64748B]">· {getProductUnit(item.productId)}</span>
+                            <td className="border-r border-[#F1F5F9] px-3 py-1.5">
+                              <div className="font-medium text-[#0F172A]">
+                                {item.name}
+                              </div>
+                              <div className="erp-code mt-0.5 text-[11.5px] font-medium text-[#1C3D7E]">
+                                {item.code}
+                              </div>
                             </td>
-                            <td className="border-r border-[#F1F5F9] px-3 py-1.5 font-medium text-[#0F172A]">
-                              {item.name}
+                            <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-center text-[12.5px] text-[#64748B]">
+                              {getProductUnit(item.productId)}
                             </td>
                             <td className="border-r border-[#F1F5F9] p-1">
                               <input
@@ -804,6 +829,27 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                   )
                                 }
                                 className="erp-numeric h-7 w-full rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:border-transparent read-only:bg-transparent read-only:focus:ring-0"
+                              />
+                            </td>
+                            <td className="border-r border-[#F1F5F9] p-1">
+                              <input
+                                type="text"
+                                readOnly={isReadOnly}
+                                data-grid-col="note"
+                                data-grid-row={idx}
+                                onKeyDown={(e) =>
+                                  handleCellKeyDown(e, 'note', idx)
+                                }
+                                value={item.note ?? ''}
+                                onChange={(e) =>
+                                  updateItemField(
+                                    item.id,
+                                    'note',
+                                    e.target.value
+                                  )
+                                }
+                                placeholder={isReadOnly ? '-' : 'Ghi chú...'}
+                                className="h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent read-only:focus:border-transparent read-only:focus:ring-0"
                               />
                             </td>
                             {!usesTotalWaste && (
@@ -1135,6 +1181,12 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
         onClose={() => setIsCatalogOpen(false)}
         usesTotalWaste={usesTotalWaste}
         onConfirm={mode === 'create' ? setItems : handleAddCatalogItems}
+      />
+
+      <ExpensePickerModal
+        isOpen={isExpensePickerOpen}
+        onClose={() => setIsExpensePickerOpen(false)}
+        onConfirm={handleAddPickedExpenses}
       />
     </>
   );

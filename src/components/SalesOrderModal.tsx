@@ -1,11 +1,9 @@
-import { DropdownSelect } from './DropdownSelect';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Plus,
   Receipt,
   Trash2,
-  Wand2,
   X,
 } from 'lucide-react';
 import { CUSTOMERS } from '../data/mockData';
@@ -24,6 +22,7 @@ import {
   generateSalesOrderCode,
 } from '../utils/format';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
+import { SearchableSelect } from './SearchableSelect';
 import { ShipmentLotPickerModal } from './ShipmentLotPickerModal';
 
 interface SalesOrderModalProps {
@@ -47,11 +46,11 @@ const ORDER_STATUS_BADGE: Record<
   { label: string; className: string }
 > = {
   pending: {
-    label: 'Chờ xác nhận',
+    label: 'Đang xử lý',
     className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
   },
   completed: {
-    label: 'Hoàn thành',
+    label: 'Đã thanh toán',
     className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
   },
   cancelled: {
@@ -125,7 +124,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
     } else {
       setCustomerId(CUSTOMERS[0]?.id ?? '');
       setSaleDate(new Date().toISOString().slice(0, 10));
-      setCode(generateSalesOrderCode(existingCount));
+      setCode('');
       setStatus('pending');
       setItems([]);
     }
@@ -150,15 +149,6 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
   }, [items]);
 
   if (!isOpen) return null;
-
-  const handleAutoGenerateCode = () => {
-    const now = new Date();
-    const dd = String(now.getDate()).padStart(2, '0');
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const yyyy = String(now.getFullYear());
-    const rand = String(Math.floor(10 + Math.random() * 89));
-    setCode(`BH ${dd}${mm}${yyyy}K${rand}`);
-  };
 
   const handleConfirmLots = (selectedItems: SalesOrderItem[]) => {
     setErrorMsg('');
@@ -233,21 +223,31 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
     }
 
     const customer = CUSTOMERS.find((c) => c.id === customerId);
+    const resolvedCode =
+      mode === 'edit' && order
+        ? order.code
+        : generateSalesOrderCode(existingCount);
     const payload: SalesOrder = {
       note: note.trim() || undefined,
       id: mode === 'edit' && order ? order.id : `so-${Date.now()}`,
-      code: mode === 'edit' && order ? order.code : code.trim().toUpperCase(),
+      code: resolvedCode,
       saleDate,
       customerId,
       customerName: customer?.name ?? 'Khách hàng',
-      status,
+      status: mode === 'create' ? 'pending' : status,
       items,
     };
 
     onSave(payload, mode === 'create');
   };
 
-  const badge = ORDER_STATUS_BADGE[status];
+  const effectiveStatus: SalesOrderStatus =
+    status === 'cancelled'
+      ? 'cancelled'
+      : paidAmount >= totals.totalAmount && totals.totalAmount > 0
+      ? 'completed'
+      : 'pending';
+  const badge = ORDER_STATUS_BADGE[effectiveStatus];
 
   const addItemsButton = (
     <button
@@ -367,21 +367,39 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                 Thông tin chung
               </h3>
 
-              <div className={`grid gap-2 md:grid-cols-12 md:gap-3.5 ${mode === 'create' ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                <div className={`md:col-span-4 ${mode === 'create' ? 'max-md:col-span-2' : ''}`}>
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-12 md:gap-3.5">
+                <div className="md:col-span-3">
+                  <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
+                    Mã phiếu
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={code}
+                    placeholder="Tự sinh sau khi tạo"
+                    className="erp-code h-9 w-full cursor-default rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[13px] font-medium uppercase text-[#64748B] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] focus:outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-6">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Khách hàng <span className="text-[#DC2626]">*</span>
                   </label>
-                  <DropdownSelect
+                  <SearchableSelect
                     value={customerId}
                     ariaLabel="Khách hàng"
-                    options={[{ value: '', label: 'Chọn khách hàng' }, ...CUSTOMERS.map(({ id, code, name }) => ({ value: id, label: `${code} — ${name}` }))]}
+                    placeholder="Chọn khách hàng"
+                    options={CUSTOMERS.map(({ id, code: cCode, name }) => ({
+                      value: id,
+                      label: `${cCode} — ${name}`,
+                      subLabel: name,
+                    }))}
                     onChange={(nextValue) => setCustomerId(nextValue)}
                     disabled={isReadOnly}
                   />
                 </div>
 
-                <div className="md:col-span-2">
+                <div className="md:col-span-3">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Ngày bán
                   </label>
@@ -391,49 +409,6 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                     value={saleDate}
                     onChange={(e) => setSaleDate(e.target.value)}
                     className="erp-numeric h-9 w-full min-w-0 max-w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[13px] text-[#0F172A] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155]"
-                  />
-                </div>
-
-                <div className={`md:col-span-4 ${mode === 'create' ? 'max-md:col-span-2' : ''}`}>
-                  <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
-                    Mã phiếu
-                  </label>
-                  <div className="flex rounded-lg shadow-2xs">
-                    <input
-                      type="text"
-                      readOnly={mode !== 'create'}
-                      value={code}
-                      onChange={(e) => setCode(e.target.value.toUpperCase())}
-                      placeholder="VD: BH 09082026TC"
-                      className={`erp-code h-9 flex-1 border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium uppercase text-[#0F172A] transition-all focus:z-10 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155] ${
-                        mode !== 'create' ? 'rounded-lg' : 'rounded-l-lg border-r-0'
-                      }`}
-                    />
-                    {mode === 'create' && (
-                      <button
-                        type="button"
-                        onClick={handleAutoGenerateCode}
-                        className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-r-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[12px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
-                        title="Tự động sinh mã phiếu mới"
-                      >
-                        <Wand2 className="h-3.5 w-3.5 text-[#2563EB]" />
-                        Tự sinh mã
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className={`min-w-0 md:col-span-2 ${mode === 'create' ? 'max-md:col-start-2 max-md:row-start-2' : ''}`}>
-                  <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
-                    Trạng thái
-                  </label>
-                  <DropdownSelect
-                    value={status}
-                    ariaLabel="Trạng thái"
-                    options={[{ value: 'pending', label: 'Chờ xác nhận' }, { value: 'completed', label: 'Hoàn thành' }, { value: 'cancelled', label: 'Đã hủy' }]}
-                    onChange={(nextValue) => setStatus(nextValue as SalesOrderStatus)
-                      }
-                    disabled={isReadOnly}
                   />
                 </div>
               </div>

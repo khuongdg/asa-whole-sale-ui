@@ -127,7 +127,8 @@ export function App() {
   const handleSavePaymentVoucher = (
     voucherData: PaymentVoucher,
     isNew: boolean,
-    splitDepositAmount: number
+    splitDepositAmount: number,
+    excessAction: 'split_deposit' | 'refund' = 'split_deposit'
   ) => {
     if (voucherData.type === 'deposit') {
       if (isNew) {
@@ -154,41 +155,83 @@ export function App() {
     );
 
     let newSplitDeposit: PaymentVoucher | null = null;
+    let newRefundVoucher: PaymentVoucher | null = null;
     if (splitDepositAmount > 0) {
-      const splitCode = generatePaymentCode(
-        'deposit',
-        voucherData.createdAt,
-        paymentVouchers.length + 1
-      );
-      newSplitDeposit = {
-        id: `pv-split-${Date.now()}`,
-        code: splitCode,
-        type: 'deposit',
-        partnerType: voucherData.partnerType,
-        customerId: voucherData.customerId,
-        customerName: voucherData.customerName,
-        createdAt: voucherData.createdAt,
-        status: 'done',
-        depositAmount: splitDepositAmount,
-        depositNote: `Tự động tách tiền cọc dư từ phiếu ${voucherData.code}`,
-        isDepositUsed: false,
-        totalAmount: splitDepositAmount,
-      };
+      if (excessAction === 'refund') {
+        const refundCode = generatePaymentCode(
+          'expense_payment',
+          voucherData.createdAt,
+          paymentVouchers.length + 1
+        );
+        newRefundVoucher = {
+          id: `pv-refund-${Date.now()}`,
+          code: refundCode,
+          type: 'expense_payment',
+          partnerType: voucherData.partnerType,
+          customerId: voucherData.customerId,
+          customerName: voucherData.customerName,
+          createdAt: voucherData.createdAt,
+          status: 'done',
+          depositAmount: splitDepositAmount,
+          depositNote: `Hoàn tiền thừa từ phiếu ${voucherData.code}`,
+          allocations: [
+            {
+              id: 'alloc-round-1',
+              refType: 'sales_order',
+              refId: 'expense-round',
+              refCode: 'Đợt 1',
+              refDate: voucherData.createdAt,
+              originalAmount: 0,
+              allocatedAmount: splitDepositAmount,
+              selected: true,
+              note: `Hoàn tiền thừa từ phiếu ${voucherData.code}`,
+            },
+          ],
+          totalAmount: splitDepositAmount,
+        };
+      } else {
+        const splitCode = generatePaymentCode(
+          'deposit',
+          voucherData.createdAt,
+          paymentVouchers.length + 1
+        );
+        newSplitDeposit = {
+          id: `pv-split-${Date.now()}`,
+          code: splitCode,
+          type: 'deposit',
+          partnerType: voucherData.partnerType,
+          customerId: voucherData.customerId,
+          customerName: voucherData.customerName,
+          createdAt: voucherData.createdAt,
+          status: 'done',
+          depositAmount: splitDepositAmount,
+          depositNote: `Tự động tách tiền cọc dư từ phiếu ${voucherData.code}`,
+          isDepositUsed: false,
+          totalAmount: splitDepositAmount,
+        };
+      }
     }
 
     setPaymentVouchers((prev) => {
       const updated = prev.map((v) =>
-        usedDepositIds.has(v.id) ? { ...v, isDepositUsed: true } : v
+        usedDepositIds.has(v.id) ? { ...v, isDepositUsed: true, status: 'done' as const } : v
       );
       const baseList = isNew
         ? [voucherData, ...updated]
         : updated.map((v) => (v.id === voucherData.id ? voucherData : v));
-      return newSplitDeposit ? [newSplitDeposit, ...baseList] : baseList;
+      const extraVoucher = newSplitDeposit || newRefundVoucher;
+      return extraVoucher ? [extraVoucher, ...baseList] : baseList;
     });
 
     if (newSplitDeposit) {
       showToast(
-        `Đã lưu ${voucherData.code} và tự động tách phiếu đặt cọc mới ${newSplitDeposit.code} (${formatCurrency(
+        `Đã lưu ${voucherData.code} và tạo phiếu đặt cọc mới ${newSplitDeposit.code} (${formatCurrency(
+          splitDepositAmount
+        )}).`
+      );
+    } else if (newRefundVoucher) {
+      showToast(
+        `Đã lưu ${voucherData.code} và tạo phiếu chi hoàn tiền thừa ${newRefundVoucher.code} (${formatCurrency(
           splitDepositAmount
         )}).`
       );

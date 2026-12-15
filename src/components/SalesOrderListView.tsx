@@ -29,11 +29,11 @@ const ORDER_STATUS_LABEL: Record<
   { text: string; className: string }
 > = {
   pending: {
-    text: 'Chờ xác nhận',
+    text: 'Đang xử lý',
     className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
   },
   completed: {
-    text: 'Hoàn thành',
+    text: 'Đã thanh toán',
     className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
   },
   cancelled: {
@@ -61,6 +61,34 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
   const [customerFilter, setCustomerFilter] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+
+  const paidByOrderId = useMemo(() => {
+    const map: Record<string, number> = {};
+    paymentVouchers.forEach((pv) => {
+      if (pv.type !== 'payment' || pv.status !== 'done') return;
+      pv.allocations?.forEach((al) => {
+        if (
+          al.refType === 'sales_order' &&
+          al.selected &&
+          !al.id.startsWith('alloc-round-')
+        ) {
+          map[al.refId] =
+            (map[al.refId] || 0) + (Number(al.allocatedAmount) || 0);
+        }
+      });
+    });
+    return map;
+  }, [paymentVouchers]);
+
+  const getEffectiveOrderStatus = (
+    order: SalesOrder,
+    totalAmount: number
+  ): SalesOrderStatus => {
+    if (order.status === 'cancelled') return 'cancelled';
+    const paid = paidByOrderId[order.id] || 0;
+    if (totalAmount > 0 && paid >= totalAmount) return 'completed';
+    return 'pending';
+  };
 
   // Pagination (default 10)
   const [pageSize, setPageSize] = useState(10);
@@ -114,7 +142,15 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
   };
 
   const openOrderDetails = (order: SalesOrder) => {
-    setModalMode(order.status === 'cancelled' ? 'view' : 'edit');
+    const effectiveStatus = getEffectiveOrderStatus(
+      order,
+      getOrderSummary(order).totalAmount
+    );
+    setModalMode(
+      effectiveStatus === 'completed' || effectiveStatus === 'cancelled'
+        ? 'view'
+        : 'edit'
+    );
     setActiveOrder(order);
     setModalOpen(true);
   };
@@ -242,14 +278,6 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
 
           <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
             <button
-              type="submit"
-              className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] sm:flex-initial"
-            >
-              <Search className="h-3.5 w-3.5" />
-              Tìm kiếm
-            </button>
-
-            <button
               type="button"
               onClick={openCreateModal}
               className="flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[linear-gradient(135deg,#357ABC_0%,#1B458E_65%,#1C3D7E_100%)] px-3 text-[13px] font-semibold text-white shadow-xs transition-all hover:brightness-110 active:scale-[0.99] sm:px-4"
@@ -272,7 +300,11 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
           ) : (
             paginatedOrders.map((order) => {
               const summary = getOrderSummary(order);
-              const statusBadge = ORDER_STATUS_LABEL[order.status];
+              const effectiveStatus = getEffectiveOrderStatus(
+                order,
+                summary.totalAmount
+              );
+              const statusBadge = ORDER_STATUS_LABEL[effectiveStatus];
 
               return (
                 <div
@@ -325,10 +357,20 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                       type="button"
                       onClick={() => openOrderDetails(order)}
                       className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[12px] font-medium text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
-                      aria-label={order.status === 'cancelled' ? 'Xem chi tiết' : 'Chỉnh sửa'}
+                      aria-label={
+                        effectiveStatus === 'completed' ||
+                        effectiveStatus === 'cancelled'
+                          ? 'Xem chi tiết'
+                          : 'Chỉnh sửa'
+                      }
                     >
-                      {order.status === 'cancelled' ? <Eye className="h-3.5 w-3.5" aria-hidden="true" /> : (
-                        <><Pencil className="h-3.5 w-3.5" /> Sửa</>
+                      {effectiveStatus === 'completed' ||
+                      effectiveStatus === 'cancelled' ? (
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <>
+                          <Pencil className="h-3.5 w-3.5" /> Sửa
+                        </>
                       )}
                     </button>
                   </div>
@@ -376,7 +418,11 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
               ) : (
                 paginatedOrders.map((order) => {
                   const summary = getOrderSummary(order);
-                  const statusBadge = ORDER_STATUS_LABEL[order.status];
+                  const effectiveStatus = getEffectiveOrderStatus(
+                    order,
+                    summary.totalAmount
+                  );
+                  const statusBadge = ORDER_STATUS_LABEL[effectiveStatus];
 
                   return (
                     <tr
@@ -419,9 +465,19 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                             type="button"
                             onClick={() => openOrderDetails(order)}
                             className="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-1.5 text-[#64748B] transition-colors hover:bg-[#EFF6FF] hover:text-[#2563EB]"
-                            title={order.status === 'cancelled' ? 'Xem chi tiết' : 'Chỉnh sửa phiếu bán hàng'}
+                            title={
+                              effectiveStatus === 'completed' ||
+                              effectiveStatus === 'cancelled'
+                                ? 'Xem chi tiết'
+                                : 'Chỉnh sửa phiếu bán hàng'
+                            }
                           >
-                            {order.status === 'cancelled' ? <Eye className="h-3.5 w-3.5" aria-hidden="true" /> : <Pencil className="h-3.5 w-3.5" />}
+                            {effectiveStatus === 'completed' ||
+                            effectiveStatus === 'cancelled' ? (
+                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Pencil className="h-3.5 w-3.5" />
+                            )}
                           </button>
                         </div>
                       </td>

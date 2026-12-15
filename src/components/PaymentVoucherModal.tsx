@@ -1,11 +1,10 @@
-import { DropdownSelect } from './DropdownSelect';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
   Plus,
+  RefreshCw,
   Trash2,
-  Wand2,
   X,
 } from 'lucide-react';
 import { CUSTOMERS } from '../data/mockData';
@@ -43,7 +42,8 @@ interface PaymentVoucherModalProps {
   onSave: (
     voucherData: PaymentVoucher,
     isNew: boolean,
-    splitDepositAmount: number
+    splitDepositAmount: number,
+    excessAction?: 'split_deposit' | 'refund'
   ) => void;
 }
 
@@ -99,8 +99,14 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
 
   // Payment / Expense allocations & Phiếu thanh toán rounds
   const [allocations, setAllocations] = useState<PaymentAllocationItem[]>([]);
+  const [hasLoadedDocs, setHasLoadedDocs] = useState(false);
   const [paymentRounds, setPaymentRounds] = useState<PaymentRound[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
+  const [excessChoicePayload, setExcessChoicePayload] = useState<{
+    payload: PaymentVoucher;
+    isNew: boolean;
+    excessAmount: number;
+  } | null>(null);
 
   const formBody = useRef<HTMLDivElement>(null);
   const isReadOnly = mode === 'view';
@@ -111,20 +117,37 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
     partnerId: string,
     targetType: PaymentType
   ): PaymentAllocationItem[] => {
-    if (!partnerId || targetType === 'deposit') return [];
+    if (!partnerId) return [];
 
-    // Unused deposit vouchers of this customer (unchecked by default)
+    // Unused deposit vouchers & unallocated prepaid payment vouchers of this customer
     const unusedDeposits: PaymentAllocationItem[] = allVouchers
-      .filter(
-        (v) =>
-          v.type === 'deposit' &&
-          v.customerId === partnerId &&
-          !v.isDepositUsed
-      )
+      .filter((v) => {
+        if (v.customerId !== partnerId || v.isDepositUsed) return false;
+        if (v.id === voucher?.id) return false;
+        if (v.type === 'deposit') return true;
+        if (v.type === 'payment' && v.totalAmount > 0) {
+          const hasSalesOrder = (v.allocations || []).some(
+            (al) =>
+              al.refType === 'sales_order' &&
+              al.selected &&
+              !al.id.startsWith('alloc-round-')
+          );
+          return !hasSalesOrder;
+        }
+        return false;
+      })
       .map((v) => {
-        const amt = v.depositAmount ?? v.totalAmount;
+        const amt =
+          v.type === 'deposit'
+            ? v.depositAmount ?? v.totalAmount
+            : v.totalAmount;
+        const paymentNote = (v.allocations || [])
+          .filter((al) => al.id.startsWith('alloc-round-') && al.note?.trim())
+          .map((al) => al.note.trim())
+          .join('; ');
         return {
-          id: `alloc-dep-${v.id}`,
+          id:
+            v.type === 'payment' ? `alloc-pt-${v.id}` : `alloc-dep-${v.id}`,
           refType: 'deposit',
           refId: v.id,
           refCode: v.code,
@@ -132,7 +155,10 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
           originalAmount: -amt,
           allocatedAmount: -amt,
           selected: false,
-          note: v.depositNote ? `Cọc: ${v.depositNote}` : 'Đối trừ tiền cọc',
+          note:
+            v.type === 'payment'
+              ? paymentNote
+              : v.depositNote?.trim() || '',
         };
       });
 
@@ -180,6 +206,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setErrorMsg('');
+    setExcessChoicePayload(null);
 
     if ((mode === 'edit' || mode === 'view') && voucher) {
       setType(voucher.type);
@@ -189,43 +216,49 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
       setStatus(voucher.status);
       setDepositAmount(voucher.depositAmount ?? voucher.totalAmount ?? 0);
       setDepositNote(voucher.depositNote ?? '');
+      setHasLoadedDocs(false);
       const allAl = voucher.allocations
         ? voucher.allocations.map((a) => ({ ...a }))
         : [];
       const roundRows = allAl.filter((a) => a.id.startsWith('alloc-round-'));
-      const tableRows = allAl.filter((a) => !a.id.startsWith('alloc-round-'));
+      const tableRows = allAl
+        .filter((a) => !a.id.startsWith('alloc-round-') && a.selected)
+        .map((a) =>
+          a.refType === 'sales_order' || a.refType === 'shipment'
+            ? { ...a, allocatedAmount: a.originalAmount || a.allocatedAmount }
+            : a
+        );
       setAllocations(tableRows);
-      if (voucher.type === 'payment') {
-        if (roundRows.length > 0) {
-          setPaymentRounds(
-            roundRows.map((r, i) => ({
-              id: r.id,
-              label: r.refCode || `Đợt ${i + 1}`,
-              date: r.refDate || voucher.createdAt,
-              amount: Number(r.allocatedAmount) || 0,
-              note: r.note || '',
-            }))
-          );
-        } else {
-          setPaymentRounds([
-            {
-              id: 'alloc-round-1',
-              label: 'Đợt 1',
-              date: voucher.createdAt,
-              amount: voucher.totalAmount || 0,
-              note: '',
-            },
-          ]);
-        }
+      if (roundRows.length > 0) {
+        setPaymentRounds(
+          roundRows.map((r, i) => ({
+            id: r.id,
+            label: r.refCode || `Đợt ${i + 1}`,
+            date: r.refDate || voucher.createdAt,
+            amount: Number(r.allocatedAmount) || 0,
+            note: r.note || '',
+          }))
+        );
       } else {
-        setPaymentRounds([]);
+        setPaymentRounds([
+          {
+            id: 'alloc-round-1',
+            label: 'Đợt 1',
+            date: voucher.createdAt,
+            amount:
+              voucher.type === 'deposit'
+                ? voucher.depositAmount ?? voucher.totalAmount ?? 0
+                : voucher.totalAmount || 0,
+            note: voucher.depositNote || '',
+          },
+        ]);
       }
     } else {
       const today = new Date().toISOString().slice(0, 10);
       setType('payment');
       setCustomerId('');
       setCreatedAt(today);
-      setCode(generatePaymentCode('payment', today, allVouchers.length));
+      setCode('');
       setStatus('done');
       setDepositAmount(0);
       setDepositNote('');
@@ -239,6 +272,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         },
       ]);
       setAllocations([]);
+      setHasLoadedDocs(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, mode, voucher]);
@@ -261,20 +295,16 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
       if (!al.selected) return;
       if (al.refType === 'sales_order' || al.refType === 'shipment') {
         selectedDocsCount += 1;
-        docsSelectedTotal += Number(al.allocatedAmount) || 0;
+        docsSelectedTotal += Number(al.originalAmount || al.allocatedAmount) || 0;
       } else {
         depositOffsetTotal += Math.abs(Number(al.allocatedAmount) || 0);
       }
     });
 
-    if (type === 'expense_payment') {
-      docsSelectedTotal = depositAmount;
-    }
-
-    const roundsTotal =
-      type === 'payment'
-        ? paymentRounds.reduce((sum, r) => sum + (Number(r.amount) || 0), 0)
-        : 0;
+    const roundsTotal = paymentRounds.reduce(
+      (sum, r) => sum + (Number(r.amount) || 0),
+      0
+    );
 
     const totalCovered =
       type === 'payment'
@@ -286,15 +316,22 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         ? Math.max(0, docsSelectedTotal - totalCovered)
         : 0;
 
+    const excessBase =
+      type === 'expense_payment' ? roundsTotal : docsSelectedTotal;
+
     const excessDeposit =
-      depositOffsetTotal > docsSelectedTotal
-        ? depositOffsetTotal - docsSelectedTotal
+      type === 'deposit'
+        ? 0
+        : depositOffsetTotal > excessBase
+        ? depositOffsetTotal - excessBase
         : 0;
 
     const actualCash =
-      type === 'payment'
+      type === 'deposit'
+        ? roundsTotal
+        : type === 'payment'
         ? shortfall
-        : Math.max(0, docsSelectedTotal - depositOffsetTotal);
+        : Math.max(0, roundsTotal - depositOffsetTotal);
 
     return {
       docsSelectedTotal,
@@ -305,7 +342,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
       excessDeposit,
       actualCash,
     };
-  }, [allocations, paymentRounds, type, depositAmount]);
+  }, [allocations, paymentRounds, type]);
 
   if (!isOpen) return null;
 
@@ -313,44 +350,63 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
     if (isTypeLocked || nextType === type) return;
     setType(nextType);
     if (formBody.current) formBody.current.scrollTop = 0;
-    setCode(generatePaymentCode(nextType, createdAt, allVouchers.length));
+    setCode('');
     setErrorMsg('');
 
     const nextPartnerId = customerId;
     setCustomerId(nextPartnerId);
     setDepositAmount(0);
     setDepositNote('');
-    setPaymentRounds(
-      nextType === 'payment'
-        ? [
-            {
-              id: 'alloc-round-1',
-              label: 'Đợt 1',
-              date: createdAt || new Date().toISOString().slice(0, 10),
-              amount: 0,
-              note: '',
-            },
-          ]
-        : []
+    setPaymentRounds([
+      {
+        id: 'alloc-round-1',
+        label: 'Đợt 1',
+        date: createdAt || new Date().toISOString().slice(0, 10),
+        amount: 0,
+        note: '',
+      },
+    ]);
+    setAllocations(
+      hasLoadedDocs ? buildAllocationsForPartner(nextPartnerId, nextType) : []
     );
-    setAllocations(buildAllocationsForPartner(nextPartnerId, nextType));
   };
 
   const handlePartnerChange = (nextPartnerId: string) => {
     setCustomerId(nextPartnerId);
     if (mode === 'create') {
-      setAllocations(buildAllocationsForPartner(nextPartnerId, type));
+      setAllocations(
+        hasLoadedDocs && nextPartnerId
+          ? buildAllocationsForPartner(nextPartnerId, type)
+          : []
+      );
     }
   };
 
-  const handleAutoGenerateCode = () => {
-    const prefix =
-      type === 'deposit' ? 'DC' : type === 'expense_payment' ? 'PC' : 'TT';
-    const datePart = formatDate(
-      createdAt || new Date().toISOString().slice(0, 10)
-    );
-    const rand = String(Math.floor(10 + Math.random() * 89));
-    setCode(`${prefix} ${datePart}-${rand}`);
+  const handleLoadDocs = () => {
+    if (!customerId) {
+      setErrorMsg('Vui lòng chọn Khách hàng trước khi lấy danh sách chứng từ.');
+      return;
+    }
+    setErrorMsg('');
+    setHasLoadedDocs(true);
+    const fresh = buildAllocationsForPartner(customerId, type);
+    setAllocations((prev) => {
+      const selectedByRef = new Map(
+        prev
+          .filter((al) => al.selected)
+          .map((al) => [`${al.refType}:${al.refId}`, al])
+      );
+      if (selectedByRef.size === 0) return fresh;
+      const merged = fresh.map((item) => {
+        const existing = selectedByRef.get(`${item.refType}:${item.refId}`);
+        if (existing) {
+          selectedByRef.delete(`${item.refType}:${item.refId}`);
+          return existing;
+        }
+        return item;
+      });
+      return [...Array.from(selectedByRef.values()), ...merged];
+    });
   };
 
   const toggleAllocation = (id: string) => {
@@ -430,60 +486,106 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
       setErrorMsg('Vui lòng chọn Ngày lập phiếu.');
       return;
     }
-    if (!code.trim()) {
-      setErrorMsg('Vui lòng nhập hoặc tự sinh Mã phiếu.');
-      return;
-    }
 
     const matchedCustomer = CUSTOMERS.find((c) => c.id === customerId);
     const partnerName = matchedCustomer?.name ?? 'Khách hàng';
+    const resolvedCode =
+      mode === 'edit' && voucher
+        ? voucher.code
+        : generatePaymentCode(type, createdAt, allVouchers.length);
 
     if (type === 'deposit') {
-      if (depositAmount <= 0) {
+      if (paymentSummary.roundsTotal <= 0) {
         setErrorMsg('Vui lòng nhập Số tiền đặt cọc lớn hơn 0.');
         return;
       }
 
+      const roundAllocations: PaymentAllocationItem[] = paymentRounds.map(
+        (r, idx) => ({
+          id: r.id.startsWith('alloc-round-') ? r.id : `alloc-round-${idx + 1}`,
+          refType: 'sales_order',
+          refId: 'deposit-round',
+          refCode: r.label.trim() || `Đợt ${idx + 1}`,
+          refDate: r.date || createdAt,
+          originalAmount: 0,
+          allocatedAmount: Number(r.amount) || 0,
+          selected: true,
+          note: r.note || '',
+        })
+      );
+
       const payload: PaymentVoucher = {
         id: mode === 'edit' && voucher ? voucher.id : `pv-${Date.now()}`,
-        code: code.trim().toUpperCase(),
+        code: resolvedCode,
         type: 'deposit',
         partnerType: 'customer',
         customerId,
         customerName: partnerName,
         createdAt,
         status,
-        depositAmount,
-        depositNote: depositNote.trim(),
+        depositAmount: paymentSummary.roundsTotal,
+        depositNote: paymentRounds
+          .map((r) => r.note.trim())
+          .filter(Boolean)
+          .join('; '),
         isDepositUsed:
           mode === 'edit' && voucher ? voucher.isDepositUsed : false,
-        totalAmount: depositAmount,
+        allocations: roundAllocations,
+        totalAmount: paymentSummary.roundsTotal,
       };
       onSave(payload, mode === 'create', 0);
       return;
     }
 
     if (type === 'expense_payment') {
-      if (depositAmount <= 0) {
+      if (paymentSummary.roundsTotal <= 0) {
         setErrorMsg('Vui lòng nhập Số tiền chi lớn hơn 0.');
         return;
       }
 
+      const roundAllocations: PaymentAllocationItem[] = paymentRounds.map(
+        (r, idx) => ({
+          id: r.id.startsWith('alloc-round-') ? r.id : `alloc-round-${idx + 1}`,
+          refType: 'sales_order',
+          refId: 'expense-round',
+          refCode: r.label.trim() || `Đợt ${idx + 1}`,
+          refDate: r.date || createdAt,
+          originalAmount: 0,
+          allocatedAmount: Number(r.amount) || 0,
+          selected: true,
+          note: r.note || '',
+        })
+      );
+
       const payload: PaymentVoucher = {
         id: mode === 'edit' && voucher ? voucher.id : `pv-${Date.now()}`,
-        code: code.trim().toUpperCase(),
+        code: resolvedCode,
         type: 'expense_payment',
         partnerType: 'customer',
         customerId,
         customerName: partnerName,
         createdAt,
         status,
-        depositAmount,
-        depositNote: depositNote.trim(),
-        allocations,
-        totalAmount: depositAmount,
+        depositAmount: paymentSummary.roundsTotal,
+        depositNote: paymentRounds
+          .map((r) => r.note.trim())
+          .filter(Boolean)
+          .join('; '),
+        allocations: [
+          ...allocations.filter((a) => a.selected),
+          ...roundAllocations,
+        ],
+        totalAmount: paymentSummary.roundsTotal,
       };
-      onSave(payload, mode === 'create', paymentSummary.excessDeposit);
+      if (paymentSummary.excessDeposit > 0) {
+        setExcessChoicePayload({
+          payload,
+          isNew: mode === 'create',
+          excessAmount: paymentSummary.excessDeposit,
+        });
+        return;
+      }
+      onSave(payload, mode === 'create', 0);
       return;
     }
 
@@ -497,7 +599,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
       return;
     }
 
-    if (paymentSummary.shortfall > 0) {
+    if (paymentSummary.selectedDocsCount > 0 && paymentSummary.shortfall > 0) {
       setErrorMsg(
         `Không thể lưu phiếu vì còn chênh lệch ${formatCurrency(
           paymentSummary.shortfall
@@ -522,36 +624,82 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
 
     const payload: PaymentVoucher = {
       id: mode === 'edit' && voucher ? voucher.id : `pv-${Date.now()}`,
-      code: code.trim().toUpperCase(),
+      code: resolvedCode,
       type,
       partnerType: 'customer',
       customerId,
       customerName: partnerName,
       createdAt,
-      status,
-      allocations: [...allocations, ...roundAllocations],
-      totalAmount: paymentSummary.roundsTotal,
+      status: paymentSummary.selectedDocsCount === 0 ? 'open' : 'done',
+      isDepositUsed:
+        paymentSummary.selectedDocsCount === 0
+          ? mode === 'edit' && voucher
+            ? Boolean(voucher.isDepositUsed)
+            : false
+          : undefined,
+      allocations: [...selectedRows, ...roundAllocations],
+      totalAmount:
+        paymentSummary.selectedDocsCount > 0
+          ? paymentSummary.docsSelectedTotal
+          : paymentSummary.roundsTotal,
     };
 
-    onSave(payload, mode === 'create', paymentSummary.excessDeposit);
+    if (paymentSummary.excessDeposit > 0) {
+      setExcessChoicePayload({
+        payload,
+        isNew: mode === 'create',
+        excessAmount: paymentSummary.excessDeposit,
+      });
+      return;
+    }
+
+    onSave(payload, mode === 'create', 0);
   };
 
-  const badge = STATUS_BADGE[status];
+  const isEffectivelyDone =
+    type === 'deposit'
+      ? Boolean(voucher?.isDepositUsed)
+      : type === 'expense_payment'
+      ? status === 'done'
+      : status === 'done' &&
+        (Boolean(voucher?.isDepositUsed) || paymentSummary.selectedDocsCount > 0);
+
+  const badge =
+    type === 'deposit'
+      ? isEffectivelyDone
+        ? {
+            label: 'Đã sử dụng',
+            className: 'border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]',
+          }
+        : {
+            label: 'Chưa sử dụng',
+            className: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]',
+          }
+      : isEffectivelyDone
+      ? {
+          label: 'Đã thanh toán',
+          className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
+        }
+      : {
+          label: 'Chờ thanh toán',
+          className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
+        };
   const isExpense = type === 'expense_payment';
+  const isDeposit = type === 'deposit';
   const isSaveDisabled =
-    type === 'payment' &&
-    (paymentSummary.shortfall > 0 ||
-      (paymentSummary.selectedDocsCount === 0 &&
-        paymentSummary.depositOffsetTotal === 0 &&
-        paymentSummary.roundsTotal === 0));
+    (type === 'payment' &&
+      (paymentSummary.selectedDocsCount > 0
+        ? paymentSummary.shortfall > 0
+        : paymentSummary.roundsTotal === 0 &&
+          paymentSummary.depositOffsetTotal === 0)) ||
+    ((type === 'expense_payment' || type === 'deposit') &&
+      paymentSummary.roundsTotal === 0);
 
   const summaryCards = (
     <>
       <div className="flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl border-[#E2E8F0] bg-white px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3">
         <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide text-[#64748B] sm:text-[12px]">
-          {isExpense
-            ? 'Tổng tiền chi'
-            : `Tiền đơn hàng (${paymentSummary.selectedDocsCount})`}
+          Tổng tiền hàng
         </div>
         <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold text-[#0F172A] sm:text-[18px]">
           {formatCurrency(paymentSummary.docsSelectedTotal)}
@@ -560,21 +708,19 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
 
       <div className="flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl border-[#BFDBFE] bg-[#EFF6FF]/70 px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3">
         <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide text-[#1D4ED8] sm:text-[12px]">
-          Đối trừ cọc
+          Tổng tiền phiếu đã chọn
         </div>
         <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold text-[#2563EB] sm:text-[18px]">
-          {paymentSummary.depositOffsetTotal > 0
-            ? `-${formatCurrency(paymentSummary.depositOffsetTotal)}`
-            : formatCurrency(0)}
+          {formatCurrency(paymentSummary.depositOffsetTotal)}
         </div>
       </div>
 
       <div className="flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl border-[#FDE68A] bg-[#FFFBEB] px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3">
         <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide text-[#92400E] sm:text-[12px]">
-          Dư cọc tách đặt cọc mới
+          Tổng tiền
         </div>
         <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold text-[#B45309] sm:text-[18px]">
-          {formatCurrency(paymentSummary.excessDeposit)}
+          {formatCurrency(paymentSummary.roundsTotal)}
         </div>
       </div>
 
@@ -582,11 +728,17 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         className={`flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3 ${
           isExpense
             ? 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]'
+            : isDeposit
+            ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
             : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
         }`}
       >
         <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide sm:text-[12px]">
-          {isExpense ? 'Thực chi thêm' : 'Thực thu thêm'}
+          {isExpense
+            ? 'Tổng tiền chi'
+            : isDeposit
+            ? 'Tổng tiền đặt cọc'
+            : 'Tổng tiền cần thanh toán'}
         </div>
         <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold sm:text-[18px]">
           {formatCurrency(paymentSummary.actualCash)}
@@ -620,17 +772,31 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
 
   const allocationGroups = [
     {
-      key: 'deposits',
-      title: 'Phiếu đặt cọc',
-      rows: allocations.filter((row) => row.refType === 'deposit'),
-      noRows: 'Không có phiếu đặt cọc khả dụng.',
+      key: 'receipts',
+      title: 'Phiếu thanh toán',
+      rows: allocations.filter(
+        (row) => row.refType === 'deposit' && row.id.startsWith('alloc-pt-')
+      ),
+      noRows: 'Không có phiếu thanh toán khả dụng.',
     },
     {
-      key: 'sales',
-      title: 'Phiếu bán hàng',
-      rows: allocations.filter((row) => row.refType !== 'deposit'),
-      noRows: 'Không có phiếu bán hàng cần thanh toán.',
+      key: 'deposits',
+      title: 'Phiếu đặt cọc',
+      rows: allocations.filter(
+        (row) => row.refType === 'deposit' && !row.id.startsWith('alloc-pt-')
+      ),
+      noRows: 'Không có phiếu đặt cọc khả dụng.',
     },
+    ...(!isExpense
+      ? [
+          {
+            key: 'sales',
+            title: 'Phiếu bán hàng',
+            rows: allocations.filter((row) => row.refType !== 'deposit'),
+            noRows: 'Không có phiếu bán hàng cần thanh toán.',
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -711,7 +877,20 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                 />
               )}
             </div>
-            <div className="min-w-0 max-md:col-span-2 max-md:row-start-3 md:col-span-3">
+            <div className="min-w-0 md:col-span-3">
+              <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
+                Mã phiếu
+              </label>
+              <input
+                type="text"
+                readOnly
+                value={code}
+                placeholder="Tự sinh sau khi tạo"
+                className="erp-code h-9 w-full cursor-default rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[13px] font-medium uppercase text-[#64748B] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] focus:outline-none"
+              />
+            </div>
+
+            <div className="min-w-0 max-md:col-span-2 md:col-span-4">
               <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                 Khách hàng <span className="text-[#DC2626]">*</span>
               </label>
@@ -737,7 +916,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
               )}
             </div>
 
-            <div className="md:col-span-2">
+            <div className="max-md:col-span-2 md:col-span-3">
               <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                 Ngày lập
               </label>
@@ -749,290 +928,45 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                 className="erp-numeric h-9 w-full min-w-0 max-w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[13px] text-[#0F172A] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155]"
               />
             </div>
-
-            <div className="min-w-0 max-md:col-start-2 max-md:row-start-1 md:col-span-3">
-              <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
-                Mã phiếu
-              </label>
-              <div className="flex rounded-lg shadow-2xs">
-                <input
-                  type="text"
-                  readOnly={isReadOnly}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="VD: TT 07/12/2026-01"
-                  className={`erp-code h-9 min-w-0 flex-1 border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium uppercase text-[#0F172A] transition-all focus:z-10 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155] ${
-                    isReadOnly ? 'rounded-lg' : 'rounded-l-lg border-r-0'
-                  }`}
-                />
-                {!isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={handleAutoGenerateCode}
-                    className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-r-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-[12px] md:px-3 font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
-                    title="Tự động sinh mã phiếu mới"
-                  >
-                    <Wand2 className="h-3.5 w-3.5 text-[#2563EB]" />
-                    <span className="hidden md:inline">Tự sinh mã</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="min-w-0 max-md:col-start-2 max-md:row-start-2 md:col-span-2">
-              <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
-                Trạng thái
-              </label>
-              <DropdownSelect
-                value={status}
-                ariaLabel="Trạng thái"
-                options={[{ value: 'open', label: 'Open' }, { value: 'done', label: 'Done' }]}
-                onChange={(nextValue) => setStatus(nextValue as PaymentVoucherStatus)
-                  }
-                disabled={isReadOnly}
-              />
-            </div>
           </div>
         </section>
 
-          {type !== 'deposit' && (
-            <div className="grid min-w-0 shrink-0 grid-cols-2 gap-x-1 gap-y-1.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-center sm:gap-3 sm:px-6 sm:py-3 lg:grid-cols-4">
-              {summaryCards}
-            </div>
-          )}
+          <div className="grid min-w-0 shrink-0 grid-cols-2 gap-x-1 gap-y-1.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-center sm:gap-3 sm:px-6 sm:py-3 lg:grid-cols-4">
+            {summaryCards}
+          </div>
           <div ref={formBody} className="min-h-0 flex-1 overflow-auto overscroll-contain">
-          {type === 'deposit' ? (
-            <section className="px-4 py-4 sm:px-6 sm:py-6">
-              <div className="mx-auto max-w-[680px] space-y-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/50 p-4 sm:space-y-5 sm:p-6">
-                <div>
-                  <label className="mb-2 block text-[12.5px] font-semibold uppercase tracking-wider text-[#475569]">
-                    Số tiền đặt cọc <span className="text-[#DC2626]">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      readOnly={isReadOnly}
-                      value={!isReadOnly && depositAmount === 0 ? '' : formatNumber(depositAmount)}
-                      placeholder="0"
-                      onChange={(e) =>
-                        setDepositAmount(
-                          Math.max(
-                            0,
-                            Number(e.target.value.replace(/\D/g, '')) || 0
-                          )
-                        )
-                      }
-                      className="erp-numeric h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-right text-[22px] font-bold text-[#2563EB] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC]"
-                    />
-                  </div>
-
-                  {!isReadOnly && (
-                    <div className="mt-2.5 hidden flex-wrap items-center gap-2 sm:flex">
-                      <span className="text-[11.5px] text-[#64748B]">
-                        Cộng nhanh:
-                      </span>
-                      {QUICK_DEPOSIT_AMOUNTS.map((amt) => (
-                        <button
-                          key={amt}
-                          type="button"
-                          onClick={() => setDepositAmount((p) => p + amt)}
-                          className="erp-numeric cursor-pointer rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-[12px] font-medium text-[#1D4ED8] transition-colors hover:bg-[#DBEAFE]"
-                        >
-                          + {formatNumber(amt)}
-                        </button>
-                      ))}
-                      {depositAmount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setDepositAmount(0)}
-                          className="cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[12px] text-[#64748B] hover:bg-[#F1F5F9]"
-                        >
-                          Đặt lại 0
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-[12.5px] font-semibold uppercase tracking-wider text-[#475569]">
-                    Ghi chú đặt cọc
-                  </label>
-                  <textarea
-                    rows={3}
-                    readOnly={isReadOnly}
-                    value={depositNote}
-                    onChange={(e) => setDepositNote(e.target.value)}
-                    placeholder="VD: Chuyển khoản đặt cọc lô hàng tuần 2 tháng 12..."
-                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC]"
-                  />
-                </div>
-              </div>
-            </section>
-          ) : isExpense ? (
-            <section className="px-4 py-4 sm:px-6 sm:py-5">
-              <div className="mx-auto max-w-[760px] space-y-4">
-                {/* 1. Phiếu đặt cọc khả dụng của khách hàng */}
-                <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/40 p-4">
-                  <div className="mb-2.5 flex items-center justify-between gap-2">
-                    <span className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-[#1C3D7E] sm:text-[12px] sm:tracking-wider">
-                      Phiếu đặt cọc<span className="sr-only sm:not-sr-only"> của khách hàng</span>
-                    </span>
-                    <span className="shrink-0 whitespace-nowrap rounded-full border border-[#BFDBFE] bg-white px-2 py-0.5 text-[10px] font-medium text-[#1D4ED8] sm:px-2.5 sm:text-[11px]">
-                      {allocations.length} phiếu khả dụng
-                    </span>
-                  </div>
-
-                  {allocations.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-[#CBD5E1] bg-white/80 px-4 py-4 text-center text-[12.5px] text-[#64748B]">
-                      {customerId
-                        ? 'Khách hàng này hiện chưa có phiếu đặt cọc khả dụng.'
-                        : 'Vui lòng chọn khách hàng để hiển thị các phiếu đặt cọc khả dụng.'}
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {allocations.map((al) => {
-                        const depAmt = Math.abs(Number(al.allocatedAmount) || 0);
-                        return (
-                          <label
-                            key={al.id}
-                            className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 transition-colors ${
-                              al.selected
-                                ? 'border-[#2563EB]/40 bg-white shadow-2xs'
-                                : 'border-[#E2E8F0] bg-white/60 opacity-65'
-                            } ${isReadOnly ? 'cursor-default' : 'cursor-pointer'}`}
-                          >
-                            <div className="flex min-w-0 items-center gap-2.5">
-                              <input
-                                type="checkbox"
-                                disabled={isReadOnly}
-                                checked={al.selected}
-                                onChange={() => toggleAllocation(al.id)}
-                                className="h-4 w-4 shrink-0 cursor-pointer rounded border-[#CBD5E1] accent-[#2563EB] disabled:cursor-default"
-                              />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <span className="erp-code text-[13px] font-semibold text-[#1C3D7E]">
-                                    {al.refCode}
-                                  </span>
-                                  <span className="erp-numeric text-[11.5px] text-[#64748B]">
-                                    {formatDate(al.refDate)}
-                                  </span>
-                                </div>
-                                <div className="truncate text-[12px] text-[#475569]">
-                                  {al.note}
-                                </div>
-                              </div>
-                            </div>
-                            <span className="erp-numeric shrink-0 text-[13.5px] font-bold text-[#2563EB]">
-                              {formatCurrency(depAmt)}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* 2. Nhập tiền chi & Ghi chú */}
-                <div className="space-y-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/50 p-4 sm:space-y-5 sm:p-5">
-                  <div>
-                    <label className="mb-2 block text-[12.5px] font-semibold uppercase tracking-wider text-[#475569]">
-                      Số tiền chi
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        readOnly={isReadOnly}
-                        value={!isReadOnly && depositAmount === 0 ? '' : formatNumber(depositAmount)}
-                        placeholder="0"
-                        onChange={(e) =>
-                          setDepositAmount(
-                            Math.max(
-                              0,
-                              Number(e.target.value.replace(/\D/g, '')) || 0
-                            )
-                          )
-                        }
-                        className="erp-numeric h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 text-right text-[22px] font-bold text-[#EA580C] shadow-2xs transition-all focus:border-[#EA580C] focus:outline-none focus:ring-2 focus:ring-[#EA580C]/15 read-only:bg-[#F8FAFC]"
-                      />
-                    </div>
-
-                    {!isReadOnly && (
-                      <div className="mt-2.5 hidden flex-wrap items-center gap-2 sm:flex">
-                        <span className="text-[11.5px] text-[#64748B]">
-                          Chọn nhanh:
-                        </span>
-                        {paymentSummary.depositOffsetTotal > 0 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDepositAmount(paymentSummary.depositOffsetTotal)
-                            }
-                            className="erp-numeric cursor-pointer rounded-lg border border-[#FED7AA] bg-[#FFF7ED] px-2.5 py-1 text-[12px] font-semibold text-[#C2410C] transition-colors hover:bg-[#FFEDD5]"
-                          >
-                            = Tổng cọc chọn ({formatNumber(paymentSummary.depositOffsetTotal)})
-                          </button>
-                        )}
-                        {QUICK_DEPOSIT_AMOUNTS.map((amt) => (
-                          <button
-                            key={amt}
-                            type="button"
-                            onClick={() => setDepositAmount((p) => p + amt)}
-                            className="erp-numeric cursor-pointer rounded-lg border border-[#FED7AA] bg-[#FFF7ED]/70 px-2.5 py-1 text-[12px] font-medium text-[#C2410C] transition-colors hover:bg-[#FFEDD5]"
-                          >
-                            + {formatNumber(amt)}
-                          </button>
-                        ))}
-                        {depositAmount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setDepositAmount(0)}
-                            className="cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[12px] text-[#64748B] hover:bg-[#F1F5F9]"
-                          >
-                            Đặt lại 0
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-[12.5px] font-semibold uppercase tracking-wider text-[#475569]">
-                      Ghi chú chi
-                    </label>
-                    <textarea
-                      rows={3}
-                      readOnly={isReadOnly}
-                      value={depositNote}
-                      onChange={(e) => setDepositNote(e.target.value)}
-                      placeholder="VD: Hoàn trả tiền cọc dư, chi hỗ trợ giao nhận, chi hộ khách hàng..."
-                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] transition-all focus:border-[#EA580C] focus:outline-none focus:ring-2 focus:ring-[#EA580C]/15 read-only:bg-[#F8FAFC]"
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-          ) : (
             <section className="space-y-4 px-4 py-3.5 sm:px-6 sm:py-4">
               <div>
-                <h3 className="mb-2.5 text-[12px] font-bold uppercase tracking-wide text-[#0F172A] sm:tracking-wider">
-                  Chứng từ thanh toán
-                </h3>
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <h3 className="min-w-0 truncate text-[11.5px] font-bold uppercase tracking-wide text-[#0F172A] sm:text-[12px] sm:tracking-wider">
+                    {isExpense
+                      ? 'Chứng từ chi tiền'
+                      : isDeposit
+                      ? 'Chứng từ đặt cọc'
+                      : 'Chứng từ thanh toán'}
+                  </h3>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      disabled={!customerId}
+                      onClick={handleLoadDocs}
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-2.5 text-[11.5px] font-semibold text-[#3274B8] transition-all hover:bg-[#3274B8] hover:text-white disabled:cursor-not-allowed disabled:border-[#E2E8F0] disabled:bg-[#F8FAFC] disabled:text-[#94A3B8] sm:px-3 sm:text-[12px]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      {hasLoadedDocs ? 'Tải lại danh sách' : 'Lấy danh sách chứng từ'}
+                    </button>
+                  )}
+                </div>
 
                 <div className="space-y-2 md:hidden">
-                  <h4 className="text-[11px] font-semibold uppercase tracking-wide text-[#0F172A]">Phiếu thanh toán</h4>
-                  {(() => {
-                    let runningSum = paymentSummary.depositOffsetTotal;
-                    return paymentRounds.map((r, idx) => {
-                      runningSum += Number(r.amount) || 0;
-                      const remainingAfter = Math.max(
-                        0,
-                        paymentSummary.docsSelectedTotal - runningSum
-                      );
-                      return (
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wide text-[#0F172A]">
+                    {isExpense
+                      ? 'Phiếu chi'
+                      : isDeposit
+                      ? 'Phiếu đặt cọc'
+                      : 'Phiếu thanh toán'}
+                  </h4>
+                  {paymentRounds.map((r, idx) => (
                         <div
                           key={r.id}
                           className="rounded-xl border border-[#E2E8F0] bg-white p-3"
@@ -1061,42 +995,28 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                               </button>
                             )}
                           </div>
-                          <div className="mt-2 grid grid-cols-2 gap-2">
-                            <div>
-                              <label className="mb-0.5 block text-[10.5px] font-medium text-[#64748B]">
-                                Số tiền thanh toán
-                              </label>
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                readOnly={isReadOnly}
-                                value={!isReadOnly && r.amount === 0 ? '' : formatNumber(r.amount)}
-                                placeholder="0"
-                                onChange={(e) =>
-                                  updateRoundField(
-                                    r.id,
-                                    'amount',
-                                    Math.max(
-                                      0,
-                                      Number(e.target.value.replace(/\D/g, '')) || 0
-                                    )
+                          <div className="mt-2">
+                            <label className="mb-0.5 block text-[10.5px] font-medium text-[#64748B]">
+                              Tiền
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              readOnly={isReadOnly}
+                              value={!isReadOnly && r.amount === 0 ? '' : formatNumber(r.amount)}
+                              placeholder="0"
+                              onChange={(e) =>
+                                updateRoundField(
+                                  r.id,
+                                  'amount',
+                                  Math.max(
+                                    0,
+                                    Number(e.target.value.replace(/\D/g, '')) || 0
                                   )
-                                }
-                                className="erp-numeric h-8 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-right text-[13px] font-semibold text-[#0F172A] focus:border-[#2563EB] focus:outline-none read-only:border-transparent read-only:bg-transparent"
-                              />
-                            </div>
-                            <div>
-                              <div className="mb-0.5 text-[10.5px] font-medium text-[#64748B]">
-                                Chênh lệch
-                              </div>
-                              <div className="erp-numeric mt-1.5 text-right text-[13px] font-medium text-[#0F172A]">
-                                {remainingAfter > 0 ? (
-                                  formatNumber(remainingAfter)
-                                ) : (
-                                  <span className="text-[#94A3B8]">-</span>
-                                )}
-                              </div>
-                            </div>
+                                )
+                              }
+                              className="erp-numeric h-8 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-right text-[13px] font-semibold text-[#0F172A] focus:border-[#2563EB] focus:outline-none read-only:border-transparent read-only:bg-transparent"
+                            />
                           </div>
                           <input
                             type="text"
@@ -1109,15 +1029,13 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                             className="mt-2 h-7 w-full rounded-md border border-[#E2E8F0] bg-[#F8FAFC]/60 px-2 text-[12px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none read-only:border-transparent read-only:bg-transparent"
                           />
                         </div>
-                      );
-                    });
-                  })()}
+                      ))}
                   {addRoundButton}
                 </div>
               </div>
 
               {allocationGroups.map(({ key, title, rows, noRows }) => {
-                const isDepositTable = key === 'deposits';
+                const isDepositTable = key === 'deposits' || key === 'receipts';
                 const headingId = `payment-allocation-${key}`;
                 const emptyMessage = customerId
                   ? noRows
@@ -1189,46 +1107,35 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                 </span>
                               </div>
 
-                              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                                <div className="mt-2.5 grid grid-cols-2 gap-2">
                                 <div>
                                   <div className="text-[10.5px] font-medium text-[#64748B]">
-                                    Tổng tiền
+                                    Tiền
                                   </div>
                                   <div
                                     className={`erp-numeric mt-1 text-[13px] font-semibold ${
                                       isDepositTable
                                         ? 'text-[#2563EB]'
-                                        : 'text-[#0F172A]'
+                                        : 'text-[#94A3B8]'
                                     }`}
                                   >
-                                    {formatCurrency(al.originalAmount)}
+                                    {isDepositTable
+                                      ? formatCurrency(Math.abs(al.originalAmount))
+                                      : '-'}
                                   </div>
                                 </div>
                                 <div>
-                                  <label className="mb-0.5 block text-[10.5px] font-medium text-[#64748B]">
-                                    {isDepositTable ? 'Tiền cọc đối trừ' : 'Số tiền thanh toán'}
-                                  </label>
+                                  <div className="mb-0.5 text-[10.5px] font-medium text-[#64748B]">
+                                    Thanh toán
+                                  </div>
                                   {isDepositTable ? (
-                                    <div className="erp-numeric mt-1 text-[13px] font-bold text-[#2563EB]">
-                                      {al.selected
-                                        ? formatCurrency(al.allocatedAmount)
-                                        : '0'}
+                                    <div className="erp-numeric mt-1 text-[13px] font-medium text-[#94A3B8]">
+                                      -
                                     </div>
                                   ) : (
-                                    <input
-                                      type="text"
-                                      inputMode="numeric"
-                                      readOnly={isReadOnly}
-                                      value={!isReadOnly && al.allocatedAmount === 0 ? '' : formatNumber(al.allocatedAmount)}
-                                      placeholder="0"
-                                      onChange={(e) =>
-                                        updateAllocationAmount(
-                                          al.id,
-                                          e.target.value.replace(/\D/g, '')
-                                        )
-                                      }
-                                      className="erp-numeric h-8 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-right text-[13px] font-semibold text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:border-transparent read-only:bg-transparent"
-                                    />
+                                    <div className="erp-numeric mt-1 text-[13px] font-semibold text-[#0F172A]">
+                                      {formatCurrency(al.originalAmount)}
+                                    </div>
                                   )}
                                 </div>
                               </div>
@@ -1244,11 +1151,6 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                   placeholder={isReadOnly ? '-' : 'Ghi chú...'}
                                   className="h-7 flex-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC]/60 px-2 text-[12px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none read-only:border-transparent read-only:bg-transparent"
                                 />
-                                {diff !== 0 && (
-                                  <span className="erp-numeric shrink-0 text-[11.5px] font-medium text-[#B45309]">
-                                    Lệch: {formatNumber(diff)}
-                                  </span>
-                                )}
                               </div>
                             </div>
                           );
@@ -1267,24 +1169,23 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                       <th scope="col" className="w-12 px-3 py-2.5 text-center">STT</th>
                       <th scope="col" className="w-48 px-3 py-2.5">Mã chứng từ / Đợt</th>
                       <th scope="col" className="w-36 px-3 py-2.5">Ngày</th>
-                      <th scope="col" className="w-32 px-3 py-2.5 text-right">Tổng tiền</th>
-                      <th scope="col" className="w-44 px-3 py-2.5 text-right">Thanh toán / Đối trừ</th>
+                      <th scope="col" className="w-32 px-3 py-2.5 text-right">Tiền</th>
+                      <th scope="col" className="w-44 px-3 py-2.5 text-right">Thanh toán</th>
                       <th scope="col" className="w-16 px-2 py-2.5 text-center">Chọn</th>
                       <th scope="col" className="min-w-[140px] px-3 py-2.5">Ghi chú</th>
-                      <th scope="col" className="w-32 px-3 py-2.5 text-center">Chênh lệch</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
-                    <tr><th colSpan={8} scope="rowgroup" className="bg-[#F1F5F9] px-3 py-2 text-xs text-[#334155]">Phiếu thanh toán</th></tr>
-                    {(() => {
-                      let runningSum = paymentSummary.depositOffsetTotal;
-                      return paymentRounds.map((r, idx) => {
-                        runningSum += Number(r.amount) || 0;
-                        const remainingAfter = Math.max(
-                          0,
-                          paymentSummary.docsSelectedTotal - runningSum
-                        );
-                        return (
+                    <tr>
+                      <th colSpan={7} scope="rowgroup" className="bg-[#F1F5F9] px-3 py-2 text-xs text-[#334155]">
+                        {isExpense
+                          ? 'Phiếu chi'
+                          : isDeposit
+                          ? 'Phiếu đặt cọc'
+                          : 'Phiếu thanh toán'}
+                      </th>
+                    </tr>
+                    {paymentRounds.map((r, idx) => (
                           <tr
                             key={r.id}
                             className="bg-white transition-colors hover:bg-[#F8FAFC]"
@@ -1318,9 +1219,6 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                 className="erp-numeric h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none read-only:hover:border-transparent"
                               />
                             </td>
-                            <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 text-right font-medium text-[#0F172A]">
-                              {formatCurrency(paymentSummary.docsSelectedTotal)}
-                            </td>
                             <td className="border-r border-[#F1F5F9] p-1">
                               <input
                                 type="text"
@@ -1342,8 +1240,11 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                 className="erp-numeric h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-[13px] font-semibold text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
                               />
                             </td>
+                            <td className="border-r border-[#F1F5F9] px-3 text-right text-[#94A3B8]">
+                              -
+                            </td>
                             <td className="border-r border-[#F1F5F9] text-center text-[#94A3B8]">—</td>
-                            <td className="border-r border-[#F1F5F9] p-1">
+                            <td className="p-1">
                               <input
                                 type="text"
                                 readOnly={isReadOnly}
@@ -1357,35 +1258,26 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                 className="h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
                               />
                             </td>
-                            <td className="erp-numeric whitespace-nowrap px-3 py-1.5 text-right text-[13px] font-medium text-[#0F172A]">
-                              {remainingAfter > 0 ? (
-                                formatNumber(remainingAfter)
-                              ) : (
-                                <span className="text-[#94A3B8]">-</span>
-                              )}
-                            </td>
                           </tr>
-                        );
-                      });
-                    })()}
+                        ))}
                     {!isReadOnly && (
                       <tr>
-                        <td colSpan={8} className="px-3 py-2">
+                        <td colSpan={7} className="px-3 py-2">
                           {addRoundButton}
                         </td>
                       </tr>
                     )}
                   </tbody>
                   {allocationGroups.map(({ key, title, rows, noRows }) => {
-                    const isDepositTable = key === 'deposits';
+                    const isDepositTable = key === 'deposits' || key === 'receipts';
                     const emptyMessage = customerId ? noRows : 'Chọn khách hàng để xem chứng từ.';
                     return (
                       <tbody key={key} className="divide-y divide-[#F1F5F9] text-[13px]">
-                        <tr><th colSpan={8} scope="rowgroup" className="bg-[#F1F5F9] px-3 py-2 text-xs text-[#334155]">{title} <span className="font-normal text-[#64748B]">({rows.length})</span></th></tr>
+                        <tr><th colSpan={7} scope="rowgroup" className="bg-[#F1F5F9] px-3 py-2 text-xs text-[#334155]">{title} <span className="font-normal text-[#64748B]">({rows.length})</span></th></tr>
                         {rows.length === 0 ? (
                           <tr>
                             <td
-                              colSpan={8}
+                              colSpan={7}
                               className="bg-[#F8FAFC]/50 px-3 py-2 text-center text-[#64748B]"
                             >
                               {emptyMessage}
@@ -1435,33 +1327,22 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                   className={`erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-right font-medium ${
                                     isDepositTable
                                       ? 'text-[#2563EB]'
-                                      : 'text-[#0F172A]'
+                                      : 'text-[#94A3B8]'
                                   }`}
                                 >
-                                  {formatCurrency(al.originalAmount)}
+                                  {isDepositTable
+                                    ? formatCurrency(Math.abs(al.originalAmount))
+                                    : '-'}
                                 </td>
                                 <td className="border-r border-[#F1F5F9] p-1">
                                   {isDepositTable ? (
-                                    <div className="erp-numeric px-2 py-1 text-right text-[13px] font-semibold text-[#2563EB]">
-                                      {al.selected
-                                        ? formatCurrency(al.allocatedAmount)
-                                        : '0'}
+                                    <div className="erp-numeric px-2 py-1 text-right text-[13px] font-medium text-[#94A3B8]">
+                                      -
                                     </div>
                                   ) : (
-                                    <input
-                                      type="text"
-                                      inputMode="numeric"
-                                      readOnly={isReadOnly}
-                                      value={!isReadOnly && al.allocatedAmount === 0 ? '' : formatNumber(al.allocatedAmount)}
-                                      placeholder="0"
-                                      onChange={(e) =>
-                                        updateAllocationAmount(
-                                          al.id,
-                                          e.target.value.replace(/\D/g, '')
-                                        )
-                                      }
-                                      className="erp-numeric h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-right text-[13px] font-semibold text-[#0F172A] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
-                                    />
+                                    <div className="erp-numeric px-2 py-1 text-right text-[13px] font-semibold text-[#0F172A]">
+                                      {formatCurrency(al.originalAmount)}
+                                    </div>
                                   )}
                                 </td>
                                 <td className="border-r border-[#F1F5F9] px-2 py-1.5 text-center">
@@ -1478,7 +1359,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                     }`}
                                   />
                                 </td>
-                                <td className="border-r border-[#F1F5F9] p-1">
+                                <td className="p-1">
                                   <input
                                     type="text"
                                     readOnly={isReadOnly}
@@ -1492,17 +1373,6 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                                     className="h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent"
                                   />
                                 </td>
-                                {isDepositTable ? (
-                                  <td className="px-3 text-center text-[#94A3B8]">—</td>
-                                ) : (
-                                  <td className="erp-numeric whitespace-nowrap px-3 py-1.5 text-center text-[13px] font-medium text-[#0F172A]">
-                                    {diff === 0 ? (
-                                      <span className="text-[#94A3B8]">-</span>
-                                    ) : (
-                                      formatNumber(diff)
-                                    )}
-                                  </td>
-                                )}
                               </tr>
                             );
                           })
@@ -1513,42 +1383,11 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                 </table>
               </div>
             </section>
-          )}
           </div>
         </div>
 
         {/* FOOTER SUMMARY CARDS & ACTIONS */}
         <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:flex-row lg:items-center">
-          {type === 'deposit' ? (
-            <div className="flex items-center justify-end gap-2 sm:gap-2.5 lg:ml-auto">
-              {isReadOnly ? (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="h-9.5 w-full cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-5 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:w-auto sm:min-w-[110px]"
-                >
-                  Đóng
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="h-9.5 flex-1 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:flex-initial sm:px-5"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex h-9.5 flex-[2] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] sm:min-w-[144px] sm:flex-initial sm:px-5"
-                  >
-                    <Check className="h-4 w-4" />
-                    {mode === 'create' ? 'Lưu phiếu' : 'Cập nhật'}
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
             <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5 lg:ml-auto">
               {isReadOnly ? (
                 <button
@@ -1573,14 +1412,114 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
                     className="flex h-9.5 flex-[2] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[144px] sm:flex-initial sm:px-5"
                   >
                     <Check className="h-4 w-4" />
-                    {mode === 'create' ? 'Lưu phiếu' : 'Cập nhật'}
+                    {type === 'payment' && paymentSummary.selectedDocsCount > 0
+                      ? 'Thanh toán'
+                      : mode === 'create'
+                      ? 'Lưu phiếu'
+                      : 'Cập nhật'}
                   </button>
                 </>
               )}
             </div>
-          )}
         </div>
       </form>
+
+      {excessChoicePayload && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4 backdrop-blur-[2px]"
+          onClick={(e) => {
+            e.stopPropagation();
+            setExcessChoicePayload(null);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-modal-in w-full max-w-[440px] overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4">
+              <h3 className="text-[15px] font-semibold text-[#0F172A]">
+                Xử lý tiền đặt cọc còn dư
+              </h3>
+              <button
+                type="button"
+                onClick={() => setExcessChoicePayload(null)}
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 px-5 py-4">
+              <p className="text-[13px] leading-relaxed text-[#475569]">
+                Tiền đặt cọc / phiếu đã chọn còn dư{' '}
+                <span className="erp-numeric font-bold text-[#B45309]">
+                  {formatCurrency(excessChoicePayload.excessAmount)}
+                </span>
+                . Vui lòng chọn hình thức xử lý phần tiền dư này:
+              </p>
+
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const pending = excessChoicePayload;
+                    setExcessChoicePayload(null);
+                    onSave(
+                      pending.payload,
+                      pending.isNew,
+                      pending.excessAmount,
+                      'split_deposit'
+                    );
+                  }}
+                  className="flex w-full cursor-pointer flex-col items-start rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 px-4 py-3 text-left transition-colors hover:border-[#2563EB] hover:bg-[#EFF6FF]"
+                >
+                  <span className="text-[13.5px] font-semibold text-[#1D4ED8]">
+                    Tạo phiếu đặt cọc mới
+                  </span>
+                  <span className="mt-0.5 text-[12px] text-[#475569]">
+                    Tách {formatCurrency(excessChoicePayload.excessAmount)} thành
+                    phiếu đặt cọc mới (Chưa sử dụng) cho khách hàng.
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const pending = excessChoicePayload;
+                    setExcessChoicePayload(null);
+                    onSave(
+                      pending.payload,
+                      pending.isNew,
+                      pending.excessAmount,
+                      'refund'
+                    );
+                  }}
+                  className="flex w-full cursor-pointer flex-col items-start rounded-xl border border-[#FDE68A] bg-[#FFFBEB]/70 px-4 py-3 text-left transition-colors hover:border-[#D97706] hover:bg-[#FFFBEB]"
+                >
+                  <span className="text-[13.5px] font-semibold text-[#B45309]">
+                    Hoàn tiền thừa
+                  </span>
+                  <span className="mt-0.5 text-[12px] text-[#475569]">
+                    Lập phiếu chi hoàn lại{' '}
+                    {formatCurrency(excessChoicePayload.excessAmount)} tiền thừa
+                    cho khách hàng.
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex justify-end border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setExcessChoicePayload(null)}
+                className="h-9 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] hover:bg-[#F1F5F9]"
+              >
+                Quay lại
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

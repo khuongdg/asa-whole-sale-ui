@@ -41,19 +41,21 @@ export function calcShipmentTotals(
     + waste.reduce((sum, item) => sum + item.quantity, 0);
   const pricedWaste = waste.reduce((sum, item) => sum + item.quantity * item.importPrice, 0);
   const itemWasteAmount = goods.reduce(
-    (sum, item) => sum + Math.min(item.quantity, item.wasteQty) * item.importPrice,
+    (sum, item) => sum + (Number(item.wasteQty) || 0) * (Number(item.importPrice) || 0),
     0
   );
   const totalSold = goods.reduce((sum, item) => sum + (Number(item.soldQty) || 0), 0);
-  const goodsAmount = goods.reduce((sum, item) => {
-    const netQty = Math.max(0, (Number(item.quantity) || 0) - (Number(item.wasteQty) || 0));
-    return sum + netQty * (Number(item.importPrice) || 0);
-  }, 0);
+  const grossGoodsAmount = goods.reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0) * (Number(item.importPrice) || 0),
+    0
+  );
+  const goodsAmount = grossGoodsAmount;
+  const wasteAmount = pricedWaste + itemWasteAmount;
   const totalExpenses = expenses.reduce(
     (sum, exp) => sum + (Number(exp.quantity) || 0) * (Number(exp.unitPrice) || 0),
     0
   );
-  const totalPayment = goodsAmount + totalExpenses - pricedWaste;
+  const totalPayment = grossGoodsAmount + wasteAmount + totalExpenses;
 
   const hasCriticalDiscrepancy = goods.some(
     (item) => Math.abs(calcItemDiscrepancy(item)) > 20
@@ -62,8 +64,8 @@ export function calcShipmentTotals(
   return {
     totalWeight,
     totalWaste,
-    wasteAmount: pricedWaste + itemWasteAmount,
-    grossGoodsAmount: goodsAmount + itemWasteAmount,
+    wasteAmount,
+    grossGoodsAmount,
     totalSold,
     goodsAmount,
     totalExpenses,

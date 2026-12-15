@@ -24,6 +24,7 @@ export interface ShipmentItem {
   importPrice: number;
   soldQty: number;
   wasteQty: number;
+  note?: string;
   isWaste?: boolean;
 }
 
@@ -40,6 +41,7 @@ export type WasteEntryMode = 'per-item' | 'total';
 
 export interface Shipment {
   id: string;
+  voucherCode?: string;
   code: string;
   licensePlate: string;
   supplierId: string;
