@@ -33,6 +33,7 @@ export interface ShipmentExpense {
   name: string;
   quantity: number;
   unitPrice: number;
+  note?: string;
 }
 
 export type ShipmentStatus = 'active' | 'inactive';

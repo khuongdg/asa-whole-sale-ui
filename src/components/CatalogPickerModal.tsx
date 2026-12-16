@@ -268,12 +268,17 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                 return (
                   <div
                     key={product.id}
+                    onClick={(e) => {
+                      if (alreadyInTable) return;
+                      if ((e.target as HTMLElement).closest('input, button, select, textarea, a, label')) return;
+                      toggleOne(product.id);
+                    }}
                     className={`p-3 transition-colors ${
                       alreadyInTable
                         ? 'bg-[#F8FAFC] opacity-60'
                         : checked
-                        ? 'bg-[#EFF6FF]/60'
-                        : 'bg-white'
+                        ? 'cursor-pointer bg-[#EFF6FF]/60'
+                        : 'cursor-pointer bg-white'
                     }`}
                   >
                     <label className="flex items-center gap-2 has-enabled:cursor-pointer">
@@ -361,12 +366,17 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                   return (
                     <tr
                       key={product.id}
+                      onClick={(e) => {
+                        if (alreadyInTable) return;
+                        if ((e.target as HTMLElement).closest('input, button, select, textarea, a, label')) return;
+                        toggleOne(product.id);
+                      }}
                       className={`transition-colors ${
                         alreadyInTable
                           ? 'bg-[#F8FAFC] opacity-60'
                           : checked
-                          ? 'bg-[#EFF6FF]/60 hover:bg-[#EFF6FF]'
-                          : 'bg-white hover:bg-[#F8FAFC]'
+                          ? 'cursor-pointer bg-[#EFF6FF]/60 hover:bg-[#EFF6FF]'
+                          : 'cursor-pointer bg-white hover:bg-[#F8FAFC]'
                       }`}
                     >
                       <td className="px-3 py-1.5 text-center">
@@ -379,20 +389,10 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                           className="mx-auto block h-3.5 w-3.5 cursor-pointer rounded accent-[#2563EB] disabled:cursor-not-allowed"
                         />
                       </td>
-                      <td
-                        className={`erp-code whitespace-nowrap px-3 py-1.5 text-[12px] font-medium text-[#1C3D7E] ${
-                          alreadyInTable ? 'cursor-default' : 'cursor-pointer'
-                        }`}
-                        onClick={() => toggleOne(product.id)}
-                      >
+                      <td className="erp-code whitespace-nowrap px-3 py-1.5 text-[12px] font-medium text-[#1C3D7E]">
                         {product.code}
                       </td>
-                      <td
-                        className={`px-3 py-1.5 ${
-                          alreadyInTable ? 'cursor-default' : 'cursor-pointer'
-                        }`}
-                        onClick={() => toggleOne(product.id)}
-                      >
+                      <td className="px-3 py-1.5">
                         <span className="font-medium text-[#0F172A]">
                           {product.name}
                         </span>

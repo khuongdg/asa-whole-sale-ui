@@ -323,7 +323,11 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                 return (
                   <div
                     key={lot.lotKey}
-                    className={`p-3 transition-colors ${
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest('input, button, select, textarea, a, label')) return;
+                      toggleOne(lot.lotKey);
+                    }}
+                    className={`cursor-pointer p-3 transition-colors ${
                       selectedKeys.has(lot.lotKey)
                         ? 'bg-[#EFF6FF]/60'
                         : 'bg-white'
@@ -337,10 +341,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                         onChange={() => toggleOne(lot.lotKey)}
                         className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#2563EB]"
                       />
-                      <div
-                        className="min-w-0 flex-1 cursor-pointer"
-                        onClick={() => toggleOne(lot.lotKey)}
-                      >
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-1 whitespace-nowrap">
                           <span className="erp-code truncate text-[12px] font-semibold text-[#1C3D7E]" title={lot.shipmentCode}>
                             {lot.shipmentCode || '—'}
@@ -397,6 +398,9 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                 <th className="w-40 whitespace-nowrap px-3 py-2.5">
                   Tên hàng
                 </th>
+                <th className="w-20 whitespace-nowrap px-3 py-2.5 text-center">
+                  Đơn vị
+                </th>
                 <th className="w-28 whitespace-nowrap px-3 py-2.5 text-right">
                   SL tồn
                 </th>
@@ -408,7 +412,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
               {filteredLots.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="py-12 text-center text-[13px] text-[#64748B]"
                   >
                     Không tìm thấy lô hàng tồn nào phù hợp.
@@ -419,7 +423,11 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                   return (
                     <tr
                       key={lot.lotKey}
-                      className={`transition-colors ${
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest('input, button, select, textarea, a, label')) return;
+                        toggleOne(lot.lotKey);
+                      }}
+                      className={`cursor-pointer transition-colors ${
                         selectedKeys.has(lot.lotKey)
                           ? 'bg-[#EFF6FF]/60 hover:bg-[#EFF6FF]'
                           : 'bg-white hover:bg-[#F8FAFC]'
@@ -434,10 +442,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                           className="h-3.5 w-3.5 cursor-pointer rounded accent-[#2563EB]"
                         />
                       </td>
-                      <td
-                        className="erp-code cursor-pointer whitespace-nowrap px-3 py-2 text-[12.5px] font-semibold text-[#1C3D7E]"
-                        onClick={() => toggleOne(lot.lotKey)}
-                      >
+                      <td className="erp-code whitespace-nowrap px-3 py-2 text-[12.5px] font-semibold text-[#1C3D7E]">
                         {lot.shipmentCode || '—'}
                         <div className="erp-numeric mt-0.5 text-[11px] font-normal text-[#64748B]">
                           {formatDate(lot.shipmentDate) || '—'}
@@ -449,23 +454,18 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                       <td className="erp-code whitespace-nowrap px-3 py-2 text-[12px] text-[#475569]">
                         {lot.productCode}
                       </td>
-                      <td
-                        className="cursor-pointer px-3 py-2"
-                        onClick={() => toggleOne(lot.lotKey)}
-                      >
+                      <td className="px-3 py-2">
                         <div className="flex items-center gap-1.5">
                           <span className="font-medium text-[#0F172A]">
                             {lot.productName}
                           </span>
                         </div>
                       </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-center text-[#475569]">
+                        {getProductUnit(lot.productId)}
+                      </td>
                       <td className="erp-numeric whitespace-nowrap px-3 py-2 text-right font-semibold text-[#0F172A]">
-                        {lot.remainingQty === null ? '—' : (
-                          <>
-                            {formatNumber(lot.remainingQty)}{' '}
-                            <span className="text-[11px] font-normal text-[#94A3B8]">{getProductUnit(lot.productId)}</span>
-                          </>
-                        )}
+                        {lot.remainingQty === null ? '—' : formatNumber(lot.remainingQty)}
                       </td>
                       <td className="px-3 py-2">{renderInput(lot, 'quantity')}</td>
                       <td className="px-3 py-2">{renderInput(lot, 'unitPrice')}</td>

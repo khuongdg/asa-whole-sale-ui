@@ -375,9 +375,10 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                   <input
                     type="text"
                     readOnly
+                    disabled
                     value={code}
                     placeholder="Tự sinh sau khi tạo"
-                    className="erp-code h-9 w-full cursor-default rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[13px] font-medium uppercase text-[#64748B] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] focus:outline-none"
+                    className="erp-code h-9 w-full cursor-not-allowed rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[13px] font-medium uppercase text-[#64748B] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] focus:outline-none"
                   />
                 </div>
 
@@ -406,6 +407,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                   <input
                     type="date"
                     readOnly={isReadOnly}
+disabled={isReadOnly}
                     value={saleDate}
                     onChange={(e) => setSaleDate(e.target.value)}
                     className="erp-numeric h-9 w-full min-w-0 max-w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[13px] text-[#0F172A] shadow-2xs transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155]"
@@ -517,6 +519,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                               step="any"
                               min={0}
                               readOnly={isReadOnly}
+disabled={isReadOnly}
                               value={!isReadOnly && item.quantity === 0 ? '' : item.quantity}
                               placeholder="0"
                               onChange={(e) =>
@@ -537,6 +540,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                               type="text"
                               inputMode="numeric"
                               readOnly={isReadOnly}
+disabled={isReadOnly}
                               value={!isReadOnly && item.unitPrice === 0 ? '' : formatNumber(item.unitPrice)}
                               placeholder="0"
                               onChange={(e) =>
@@ -577,6 +581,9 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                       <th className="w-44 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
                         Tên hàng
                       </th>
+                      <th className="w-20 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-center">
+                        Đơn vị
+                      </th>
                       <th className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
                         Chuyến xe / Chủ hàng
                       </th>
@@ -603,7 +610,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                     {items.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={isReadOnly ? 8 : 9}
+                          colSpan={isReadOnly ? 9 : 10}
                           className="p-0"
                         >
                           {emptyItemsArea}
@@ -624,10 +631,13 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                               {idx + 1}
                             </td>
                             <td className="erp-code whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-[12px] font-medium text-[#475569]">
-                              {item.productCode} <span className="text-[#64748B]">· {getProductUnit(item.productId)}</span>
+                              {item.productCode}
                             </td>
                             <td className="border-r border-[#F1F5F9] px-3 py-1.5 font-medium text-[#0F172A]">
                               {item.productName}
+                            </td>
+                            <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-center text-[#475569]">
+                              {getProductUnit(item.productId)}
                             </td>
                             <td className="border-r border-[#F1F5F9] px-3 py-1.5">
                               <span className="inline-block whitespace-nowrap rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-medium text-[#334155]">
@@ -643,6 +653,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                                 step="any"
                                 min={0}
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 value={!isReadOnly && item.quantity === 0 ? '' : item.quantity}
                                 placeholder="0"
                                 onChange={(e) =>
@@ -660,6 +671,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                                 type="text"
                                 inputMode="numeric"
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 value={!isReadOnly && item.unitPrice === 0 ? '' : formatNumber(item.unitPrice)}
                                 placeholder="0"
                                 onChange={(e) =>
@@ -755,6 +767,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                   rows={2}
                   value={note}
                   readOnly={isReadOnly}
+disabled={isReadOnly}
                   onChange={(event) => setNote(event.target.value)}
                   placeholder="Nhập ghi chú phiếu bán hàng"
                   className="mt-1 block w-full resize-none rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"

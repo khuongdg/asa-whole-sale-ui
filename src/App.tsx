@@ -127,8 +127,7 @@ export function App() {
   const handleSavePaymentVoucher = (
     voucherData: PaymentVoucher,
     isNew: boolean,
-    splitDepositAmount: number,
-    excessAction: 'split_deposit' | 'refund' = 'split_deposit'
+    splitDepositAmount: number
   ) => {
     if (voucherData.type === 'deposit') {
       if (isNew) {
@@ -154,37 +153,42 @@ export function App() {
         .map((al) => al.refId)
     );
 
-    let newSplitDeposit: PaymentVoucher | null = null;
-    let newRefundVoucher: PaymentVoucher | null = null;
+    let newSplitVoucher: PaymentVoucher | null = null;
     if (splitDepositAmount > 0) {
-      if (excessAction === 'refund') {
-        const refundCode = generatePaymentCode(
-          'expense_payment',
+      const selectedOffsetVouchers = paymentVouchers.filter((v) =>
+        usedDepositIds.has(v.id)
+      );
+      const isPaymentOnlyExcess =
+        selectedOffsetVouchers.length > 0 &&
+        selectedOffsetVouchers.every((v) => v.type === 'payment');
+
+      if (isPaymentOnlyExcess) {
+        const splitCode = generatePaymentCode(
+          'payment',
           voucherData.createdAt,
           paymentVouchers.length + 1
         );
-        newRefundVoucher = {
-          id: `pv-refund-${Date.now()}`,
-          code: refundCode,
-          type: 'expense_payment',
+        newSplitVoucher = {
+          id: `pv-split-${Date.now()}`,
+          code: splitCode,
+          type: 'payment',
           partnerType: voucherData.partnerType,
           customerId: voucherData.customerId,
           customerName: voucherData.customerName,
           createdAt: voucherData.createdAt,
-          status: 'done',
-          depositAmount: splitDepositAmount,
-          depositNote: `Hoàn tiền thừa từ phiếu ${voucherData.code}`,
+          status: 'open',
+          isDepositUsed: false,
           allocations: [
             {
               id: 'alloc-round-1',
               refType: 'sales_order',
-              refId: 'expense-round',
+              refId: 'payment-round',
               refCode: 'Đợt 1',
               refDate: voucherData.createdAt,
               originalAmount: 0,
               allocatedAmount: splitDepositAmount,
               selected: true,
-              note: `Hoàn tiền thừa từ phiếu ${voucherData.code}`,
+              note: `Tự động tách tiền thanh toán dư từ phiếu ${voucherData.code}`,
             },
           ],
           totalAmount: splitDepositAmount,
@@ -195,7 +199,7 @@ export function App() {
           voucherData.createdAt,
           paymentVouchers.length + 1
         );
-        newSplitDeposit = {
+        newSplitVoucher = {
           id: `pv-split-${Date.now()}`,
           code: splitCode,
           type: 'deposit',
@@ -219,19 +223,16 @@ export function App() {
       const baseList = isNew
         ? [voucherData, ...updated]
         : updated.map((v) => (v.id === voucherData.id ? voucherData : v));
-      const extraVoucher = newSplitDeposit || newRefundVoucher;
-      return extraVoucher ? [extraVoucher, ...baseList] : baseList;
+      return newSplitVoucher ? [newSplitVoucher, ...baseList] : baseList;
     });
 
-    if (newSplitDeposit) {
+    if (newSplitVoucher) {
+      const splitLabel =
+        newSplitVoucher.type === 'payment'
+          ? 'phiếu thanh toán mới'
+          : 'phiếu đặt cọc mới';
       showToast(
-        `Đã lưu ${voucherData.code} và tạo phiếu đặt cọc mới ${newSplitDeposit.code} (${formatCurrency(
-          splitDepositAmount
-        )}).`
-      );
-    } else if (newRefundVoucher) {
-      showToast(
-        `Đã lưu ${voucherData.code} và tạo phiếu chi hoàn tiền thừa ${newRefundVoucher.code} (${formatCurrency(
+        `Đã lưu ${voucherData.code} và tự động tách ${splitLabel} ${newSplitVoucher.code} (${formatCurrency(
           splitDepositAmount
         )}).`
       );
@@ -305,6 +306,7 @@ export function App() {
           <PaymentListView
             vouchers={paymentVouchers}
             salesOrders={salesOrders}
+            shipments={shipments}
             onSaveVoucher={handleSavePaymentVoucher}
             onDeleteVoucher={handleDeletePaymentVoucher}
           />

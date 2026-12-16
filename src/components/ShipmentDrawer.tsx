@@ -211,13 +211,13 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
   const updateExpenseField = (
     id: string,
-    field: 'name' | 'quantity' | 'unitPrice',
+    field: 'name' | 'quantity' | 'unitPrice' | 'note',
     value: string
   ) => {
     setExpenses((prev) =>
       prev.map((exp) => {
         if (exp.id !== id) return exp;
-        if (field === 'name') return { ...exp, name: value };
+        if (field === 'name' || field === 'note') return { ...exp, [field]: value };
         return { ...exp, [field]: Math.max(0, Number(value) || 0) };
       })
     );
@@ -410,9 +410,10 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   <input
                     type="text"
                     readOnly
+                    disabled
                     value={voucherCode}
                     placeholder="Tự sinh sau khi tạo"
-                    className="erp-code h-9 w-full cursor-default rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[13px] font-medium uppercase text-[#64748B] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] focus:outline-none"
+                    className="erp-code h-9 w-full cursor-not-allowed rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[13px] font-medium uppercase text-[#64748B] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] focus:outline-none"
                   />
                 </div>
 
@@ -440,6 +441,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                     <input
                       type="date"
                       readOnly={isReadOnly}
+disabled={isReadOnly}
                       value={receivedDate}
                       onChange={(event) => setReceivedDate(event.target.value)}
                       className="erp-numeric mt-1.5 block h-9 w-full min-w-0 max-w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[13px] text-[#0F172A] shadow-2xs focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC]"
@@ -454,6 +456,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   <input
                     type="text"
                     readOnly={isReadOnly}
+disabled={isReadOnly}
                     value={code}
                     onChange={(e) => setCode(e.target.value.toUpperCase())}
                     placeholder="VD: CX-261207-001"
@@ -468,6 +471,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   <input
                     type="text"
                     readOnly={isReadOnly}
+disabled={isReadOnly}
                     value={licensePlate}
                     onChange={(e) =>
                       setLicensePlate(e.target.value.toUpperCase())
@@ -588,6 +592,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                             <input
                               type="text"
                               readOnly={isReadOnly}
+disabled={isReadOnly}
                               value={item.userCode}
                               onChange={(e) =>
                                 updateItemField(
@@ -609,6 +614,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               min={0}
                               step="any"
                               readOnly={isReadOnly}
+disabled={isReadOnly}
                               value={!isReadOnly && item.quantity === 0 ? '' : item.quantity}
                               placeholder="0"
                               onChange={(e) =>
@@ -629,6 +635,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               type="text"
                               inputMode="numeric"
                               readOnly={isReadOnly}
+disabled={isReadOnly}
                               value={!isReadOnly && item.importPrice === 0 ? '' : formatNumber(item.importPrice)}
                               placeholder="0"
                               onChange={(e) =>
@@ -650,6 +657,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 type="number"
                                 min={0}
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 value={!isReadOnly && item.wasteQty === 0 ? '' : item.wasteQty}
                                 placeholder="0"
                                 onChange={(e) =>
@@ -672,6 +680,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                           <input
                             type="text"
                             readOnly={isReadOnly}
+disabled={isReadOnly}
                             value={item.note ?? ''}
                             onChange={(e) =>
                               updateItemField(item.id, 'note', e.target.value)
@@ -769,6 +778,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               <input
                                 type="text"
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 data-grid-col="userCode"
                                 data-grid-row={idx}
                                 onKeyDown={(e) =>
@@ -792,6 +802,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 min={0}
                                 step="any"
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 data-grid-col="quantity"
                                 data-grid-row={idx}
                                 onKeyDown={(e) =>
@@ -814,6 +825,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 type="text"
                                 inputMode="numeric"
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 data-grid-col="importPrice"
                                 data-grid-row={idx}
                                 onKeyDown={(e) =>
@@ -835,6 +847,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               <input
                                 type="text"
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 data-grid-col="note"
                                 data-grid-row={idx}
                                 onKeyDown={(e) =>
@@ -858,6 +871,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                   type="number"
                                   min={0}
                                   readOnly={isReadOnly}
+disabled={isReadOnly}
                                   data-grid-col="wasteQty"
                                   data-grid-row={idx}
                                   onKeyDown={(e) =>
@@ -932,6 +946,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                           <input
                             type="text"
                             readOnly={isReadOnly}
+disabled={isReadOnly}
                             value={exp.name}
                             onChange={(e) =>
                               updateExpenseField(exp.id, 'name', e.target.value)
@@ -959,6 +974,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               type="number"
                               min={0}
                               readOnly={isReadOnly}
+disabled={isReadOnly}
                               value={!isReadOnly && exp.quantity === 0 ? '' : exp.quantity}
                               placeholder="0"
                               onChange={(e) =>
@@ -979,6 +995,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               type="text"
                               inputMode="numeric"
                               readOnly={isReadOnly}
+disabled={isReadOnly}
                               value={!isReadOnly && exp.unitPrice === 0 ? '' : formatNumber(exp.unitPrice)}
                               placeholder="0"
                               onChange={(e) =>
@@ -1000,6 +1017,17 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                             </div>
                           </div>
                         </div>
+                        <input
+                          type="text"
+                          readOnly={isReadOnly}
+                          disabled={isReadOnly}
+                          value={exp.note ?? ''}
+                          onChange={(e) =>
+                            updateExpenseField(exp.id, 'note', e.target.value)
+                          }
+                          placeholder={isReadOnly ? '-' : 'Ghi chú...'}
+                          className="mt-2 h-8 w-full rounded-md border border-[#E2E8F0] bg-[#F8FAFC]/60 px-2.5 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none read-only:bg-[#F8FAFC]"
+                        />
                       </div>
                     );
                   })
@@ -1023,6 +1051,9 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                       <th className="w-44 border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Thành tiền
                       </th>
+                      <th className="min-w-[160px] border-r border-[#F1F5F9] px-3 py-2.5">
+                        Ghi chú
+                      </th>
                       {!isReadOnly && (
                         <th className="w-11 px-2 py-2.5 text-center">Xóa</th>
                       )}
@@ -1032,7 +1063,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                     {expenses.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={isReadOnly ? 4 : 5}
+                          colSpan={isReadOnly ? 5 : 6}
                           className="p-0"
                         >
                           {emptyExpensesArea}
@@ -1052,6 +1083,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                               <input
                                 type="text"
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 value={exp.name}
                                 onChange={(e) =>
                                   updateExpenseField(
@@ -1069,6 +1101,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 type="number"
                                 min={0}
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 value={!isReadOnly && exp.quantity === 0 ? '' : exp.quantity}
                                 placeholder="0"
                                 onChange={(e) =>
@@ -1086,6 +1119,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                                 type="text"
                                 inputMode="numeric"
                                 readOnly={isReadOnly}
+disabled={isReadOnly}
                                 value={!isReadOnly && exp.unitPrice === 0 ? '' : formatNumber(exp.unitPrice)}
                                 placeholder="0"
                                 onChange={(e) =>
@@ -1100,6 +1134,23 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                             </td>
                             <td className="erp-numeric border-r border-[#F1F5F9] px-3 py-1.5 text-right font-medium text-[#0F172A]">
                               {formatNumber(lineTotal)}
+                            </td>
+                            <td className="border-r border-[#F1F5F9] p-1">
+                              <input
+                                type="text"
+                                readOnly={isReadOnly}
+                                disabled={isReadOnly}
+                                value={exp.note ?? ''}
+                                onChange={(e) =>
+                                  updateExpenseField(
+                                    exp.id,
+                                    'note',
+                                    e.target.value
+                                  )
+                                }
+                                placeholder={isReadOnly ? '-' : 'Nhập ghi chú...'}
+                                className="h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent read-only:focus:border-transparent read-only:focus:ring-0"
+                              />
                             </td>
                             {!isReadOnly && (
                               <td className="px-2 py-1 text-center">
@@ -1136,6 +1187,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   rows={2}
                   value={note}
                   readOnly={isReadOnly}
+disabled={isReadOnly}
                   onChange={(event) => setNote(event.target.value)}
                   placeholder="Nhập ghi chú chuyến xe"
                   className="mt-1 block w-full resize-none rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"

@@ -303,12 +303,12 @@ export const INITIAL_SHIPMENTS: Shipment[] = [
 ];
 
 export const CUSTOMERS: Customer[] = [
-  { id: 'cus-1', code: 'KH-001', name: 'Siêu thị Mini Mart An Khang', phone: '0903 412 889' },
-  { id: 'cus-2', code: 'KH-002', name: 'Chuỗi Bếp Ăn Công Nghiệp Bình Dương', phone: '0918 220 456' },
-  { id: 'cus-3', code: 'KH-003', name: 'Cửa hàng Thực phẩm Sạch Xanh', phone: '0937 551 002' },
-  { id: 'cus-4', code: 'KH-004', name: 'Nhà hàng Hải Sản & Nông Sản Biển Đông', phone: '0909 773 118' },
-  { id: 'cus-5', code: 'KH-005', name: 'Công ty Suất ăn Trường học Thủ Đức', phone: '0982 640 315' },
-  { id: 'cus-6', code: 'KH-006', name: 'Đại lý Nông sản Chợ Bình Điền', phone: '0913 884 920' },
+  { id: 'cus-1', code: 'KH-001', name: 'Nguyễn Minh Khang', phone: '0903 412 889' },
+  { id: 'cus-2', code: 'KH-002', name: 'Trần Thị Thu Hà', phone: '0918 220 456' },
+  { id: 'cus-3', code: 'KH-003', name: 'Lê Hoàng Phúc', phone: '0937 551 002' },
+  { id: 'cus-4', code: 'KH-004', name: 'Phạm Ngọc Lan', phone: '0909 773 118' },
+  { id: 'cus-5', code: 'KH-005', name: 'Võ Quốc Bảo', phone: '0982 640 315' },
+  { id: 'cus-6', code: 'KH-006', name: 'Đặng Thị Mỹ Linh', phone: '0913 884 920' },
 ];
 
 export const INITIAL_SALES_ORDERS: SalesOrder[] = [
@@ -317,7 +317,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 09122026AK',
     saleDate: '2026-12-09',
     customerId: 'cus-1',
-    customerName: 'Siêu thị Mini Mart An Khang',
+    customerName: 'Nguyễn Minh Khang',
     status: 'completed',
     items: multiUnitShipment.items.map((item) => ({
       id: `soi-12-${item.id}`,
@@ -337,7 +337,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 07122026AK',
     saleDate: '2026-12-07',
     customerId: 'cus-1',
-    customerName: 'Siêu thị Mini Mart An Khang',
+    customerName: 'Nguyễn Minh Khang',
     status: 'pending',
     items: [
       {
@@ -371,7 +371,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 07122026BD',
     saleDate: '2026-12-07',
     customerId: 'cus-2',
-    customerName: 'Chuỗi Bếp Ăn Công Nghiệp Bình Dương',
+    customerName: 'Trần Thị Thu Hà',
     status: 'pending',
     items: [
       {
@@ -405,7 +405,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 07122026SX',
     saleDate: '2026-12-07',
     customerId: 'cus-3',
-    customerName: 'Cửa hàng Thực phẩm Sạch Xanh',
+    customerName: 'Lê Hoàng Phúc',
     status: 'completed',
     items: [
       {
@@ -427,7 +427,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 06122026BD',
     saleDate: '2026-12-06',
     customerId: 'cus-4',
-    customerName: 'Nhà hàng Hải Sản & Nông Sản Biển Đông',
+    customerName: 'Phạm Ngọc Lan',
     status: 'completed',
     items: [
       {
@@ -449,7 +449,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 06122026TD',
     saleDate: '2026-12-06',
     customerId: 'cus-5',
-    customerName: 'Công ty Suất ăn Trường học Thủ Đức',
+    customerName: 'Võ Quốc Bảo',
     status: 'completed',
     items: [
       {
@@ -471,7 +471,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 05122026BD',
     saleDate: '2026-12-05',
     customerId: 'cus-6',
-    customerName: 'Đại lý Nông sản Chợ Bình Điền',
+    customerName: 'Đặng Thị Mỹ Linh',
     status: 'completed',
     items: [
       {
@@ -493,7 +493,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 05122026AK',
     saleDate: '2026-12-05',
     customerId: 'cus-1',
-    customerName: 'Siêu thị Mini Mart An Khang',
+    customerName: 'Nguyễn Minh Khang',
     status: 'completed',
     items: [
       {
@@ -515,7 +515,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 04122026TC',
     saleDate: '2026-12-04',
     customerId: 'cus-2',
-    customerName: 'Chuỗi Bếp Ăn Công Nghiệp Bình Dương',
+    customerName: 'Trần Thị Thu Hà',
     status: 'completed',
     items: [
       {
@@ -537,7 +537,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 03122026NB',
     saleDate: '2026-12-03',
     customerId: 'cus-6',
-    customerName: 'Đại lý Nông sản Chợ Bình Điền',
+    customerName: 'Đặng Thị Mỹ Linh',
     status: 'completed',
     items: [
       {
@@ -559,7 +559,7 @@ export const INITIAL_SALES_ORDERS: SalesOrder[] = [
     code: 'BH 02122026TD',
     saleDate: '2026-12-02',
     customerId: 'cus-5',
-    customerName: 'Công ty Suất ăn Trường học Thủ Đức',
+    customerName: 'Võ Quốc Bảo',
     status: 'completed',
     items: [
       {
@@ -584,7 +584,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     code: 'DC 05/12/2026-01',
     type: 'deposit',
     customerId: 'cus-1',
-    customerName: 'Siêu thị Mini Mart An Khang',
+    customerName: 'Nguyễn Minh Khang',
     createdAt: '2026-12-05',
     status: 'done',
     depositAmount: 35000000,
@@ -597,7 +597,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     code: 'DC 06/12/2026-01',
     type: 'deposit',
     customerId: 'cus-2',
-    customerName: 'Chuỗi Bếp Ăn Công Nghiệp Bình Dương',
+    customerName: 'Trần Thị Thu Hà',
     createdAt: '2026-12-06',
     status: 'done',
     depositAmount: 20000000,
@@ -610,7 +610,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     code: 'TT 07/12/2026-01',
     type: 'payment',
     customerId: 'cus-3',
-    customerName: 'Cửa hàng Thực phẩm Sạch Xanh',
+    customerName: 'Lê Hoàng Phúc',
     createdAt: '2026-12-07',
     status: 'done',
     allocations: [
@@ -633,7 +633,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     code: 'TT 06/12/2026-02',
     type: 'payment',
     customerId: 'cus-4',
-    customerName: 'Nhà hàng Hải Sản & Nông Sản Biển Đông',
+    customerName: 'Phạm Ngọc Lan',
     createdAt: '2026-12-06',
     status: 'done',
     allocations: [
@@ -656,7 +656,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     code: 'TT 05/12/2026-04',
     type: 'payment',
     customerId: 'cus-6',
-    customerName: 'Đại lý Nông sản Chợ Bình Điền',
+    customerName: 'Đặng Thị Mỹ Linh',
     createdAt: '2026-12-05',
     status: 'done',
     allocations: [
@@ -679,7 +679,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     code: 'DC 04/12/2026-01',
     type: 'deposit',
     customerId: 'cus-6',
-    customerName: 'Đại lý Nông sản Chợ Bình Điền',
+    customerName: 'Đặng Thị Mỹ Linh',
     createdAt: '2026-12-04',
     status: 'done',
     depositAmount: 40000000,
@@ -692,7 +692,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     code: 'TT 04/12/2026-05',
     type: 'payment',
     customerId: 'cus-2',
-    customerName: 'Chuỗi Bếp Ăn Công Nghiệp Bình Dương',
+    customerName: 'Trần Thị Thu Hà',
     createdAt: '2026-12-04',
     status: 'done',
     allocations: [
@@ -715,7 +715,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     code: 'TT 03/12/2026-06',
     type: 'payment',
     customerId: 'cus-6',
-    customerName: 'Đại lý Nông sản Chợ Bình Điền',
+    customerName: 'Đặng Thị Mỹ Linh',
     createdAt: '2026-12-03',
     status: 'done',
     allocations: [
@@ -738,7 +738,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     code: 'TT 02/12/2026-07',
     type: 'payment',
     customerId: 'cus-5',
-    customerName: 'Công ty Suất ăn Trường học Thủ Đức',
+    customerName: 'Võ Quốc Bảo',
     createdAt: '2026-12-02',
     status: 'done',
     allocations: [
@@ -762,7 +762,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     type: 'deposit',
     partnerType: 'customer',
     customerId: 'cus-4',
-    customerName: 'Nhà hàng Hải Sản & Nông Sản Biển Đông',
+    customerName: 'Phạm Ngọc Lan',
     createdAt: '2026-12-01',
     status: 'open',
     depositAmount: 15000000,
@@ -776,7 +776,7 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     type: 'deposit',
     partnerType: 'customer',
     customerId: 'cus-1',
-    customerName: 'Siêu thị Mini Mart An Khang',
+    customerName: 'Nguyễn Minh Khang',
     createdAt: '2026-12-06',
     status: 'done',
     depositAmount: 30000000,
@@ -790,13 +790,42 @@ export const INITIAL_PAYMENT_VOUCHERS: PaymentVoucher[] = [
     type: 'expense_payment',
     partnerType: 'customer',
     customerId: 'cus-3',
-    customerName: 'Cửa hàng Thực phẩm Sạch Xanh',
+    customerName: 'Lê Hoàng Phúc',
     createdAt: '2026-12-07',
     status: 'done',
     depositAmount: 5000000,
     depositNote: 'Chi hoàn trả tiền cọc bao bì & hỗ trợ giao nhận',
     allocations: [],
     totalAmount: 5000000,
+  },
+  {
+    id: 'pv-14',
+    code: 'DC 08/12/2026-01',
+    type: 'deposit',
+    partnerType: 'supplier',
+    customerId: 'sup-1',
+    customerName: 'Công ty TNHH Nông sản Xanh Cao Nguyên',
+    createdAt: '2026-12-08',
+    status: 'done',
+    depositAmount: 25000000,
+    depositNote: 'Đặt cọc thu mua lô nông sản Cao Nguyên tuần 2/12',
+    isDepositUsed: false,
+    totalAmount: 25000000,
+  },
+  {
+    id: 'pv-15',
+    code: 'PC 08/12/2026-02',
+    type: 'expense_payment',
+    partnerType: 'supplier',
+    customerId: 'sup-2',
+    customerName: 'HTX Rau Sạch Đà Lạt GAP',
+    createdAt: '2026-12-08',
+    status: 'open',
+    depositAmount: 12000000,
+    depositNote: 'Tạm ứng chi phí thu mua rau sạch Đà Lạt GAP',
+    isDepositUsed: false,
+    allocations: [],
+    totalAmount: 12000000,
   },
 ];
 

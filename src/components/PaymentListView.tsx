@@ -11,11 +11,25 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { CUSTOMERS } from '../data/mockData';
+import { CUSTOMERS, SUPPLIERS } from '../data/mockData';
+
+const PARTNER_FILTER_OPTIONS = [
+  ...CUSTOMERS.map((cus) => ({
+    value: cus.id,
+    label: cus.name,
+    subLabel: `KH · ${cus.code}`,
+  })),
+  ...SUPPLIERS.map((sup) => ({
+    value: sup.id,
+    label: sup.name,
+    subLabel: `NCC · ${sup.code}`,
+  })),
+];
 import {
   PaymentType,
   PaymentVoucher,
   SalesOrder,
+  Shipment,
 } from '../types';
 import { formatCurrency, formatDate, formatNumber } from '../utils/format';
 import { PaymentVoucherModal } from './PaymentVoucherModal';
@@ -24,11 +38,11 @@ import { SearchableSelect } from './SearchableSelect';
 interface PaymentListViewProps {
   vouchers: PaymentVoucher[];
   salesOrders: SalesOrder[];
+  shipments: Shipment[];
   onSaveVoucher: (
     voucherData: PaymentVoucher,
     isNew: boolean,
-    splitDepositAmount: number,
-    excessAction?: 'split_deposit' | 'refund'
+    splitDepositAmount: number
   ) => void;
   onDeleteVoucher: (voucherId: string) => void;
 }
@@ -87,28 +101,29 @@ function getStatusBadge(v: PaymentVoucher): { label: string; className: string }
   if (v.type === 'deposit') {
     return isVoucherPaidDone(v)
       ? {
-          label: 'Đã sử dụng',
-          className: 'border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]',
-        }
+        label: 'Đã sử dụng',
+        className: 'border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]',
+      }
       : {
-          label: 'Chưa sử dụng',
-          className: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]',
-        };
+        label: 'Chưa sử dụng',
+        className: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]',
+      };
   }
   return isVoucherPaidDone(v)
     ? {
-        label: 'Đã thanh toán',
-        className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
-      }
+      label: 'Đã thanh toán',
+      className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
+    }
     : {
-        label: 'Chờ thanh toán',
-        className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
-      };
+      label: 'Chờ thanh toán',
+      className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
+    };
 }
 
 export const PaymentListView: React.FC<PaymentListViewProps> = ({
   vouchers,
   salesOrders,
+  shipments,
   onSaveVoucher,
   onDeleteVoucher,
 }) => {
@@ -282,10 +297,9 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
   const handleSave = (
     voucherData: PaymentVoucher,
     isNew: boolean,
-    splitDepositAmount: number,
-    excessAction?: 'split_deposit' | 'refund'
+    splitDepositAmount: number
   ) => {
-    onSaveVoucher(voucherData, isNew, splitDepositAmount, excessAction);
+    onSaveVoucher(voucherData, isNew, splitDepositAmount);
     if (isNew) setCurrentPage(1);
     setModalOpen(false);
   };
@@ -395,11 +409,7 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                 setCustomerFilter(val);
                 setCurrentPage(1);
               }}
-              options={CUSTOMERS.map((cus) => ({
-                value: cus.id,
-                label: cus.name,
-                subLabel: cus.code,
-              }))}
+              options={PARTNER_FILTER_OPTIONS}
               placeholder="Tất cả khách hàng"
               ariaLabel="Lọc khách hàng"
             />
@@ -461,11 +471,10 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`erp-code text-[13.5px] font-semibold ${
-                          v.type === 'deposit' || v.type === 'expense_payment'
+                        className={`erp-code text-[13.5px] font-semibold ${v.type === 'deposit' || v.type === 'expense_payment'
                             ? 'text-[#1C3D7E]'
                             : 'text-[#059669]'
-                        }`}
+                          }`}
                       >
                         {v.code}
                       </span>
@@ -572,11 +581,10 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                       <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`erp-code font-semibold ${
-                              v.type === 'deposit' || v.type === 'expense_payment'
+                            className={`erp-code font-semibold ${v.type === 'deposit' || v.type === 'expense_payment'
                                 ? 'text-[#1C3D7E]'
                                 : 'text-[#059669]'
-                            }`}
+                              }`}
                           >
                             {v.code}
                           </span>
@@ -657,9 +665,9 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                 ariaLabel="Số dòng mỗi trang"
                 options={pageSizeOptions}
                 onChange={(nextValue) => {
-                    setPageSize(Number(nextValue));
-                    setCurrentPage(1);
-                  }}
+                  setPageSize(Number(nextValue));
+                  setCurrentPage(1);
+                }}
                 compact
               />
             </div>
@@ -682,8 +690,8 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                 type="button"
                 onClick={() => setCurrentPage(page)}
                 className={`erp-numeric flex h-8 min-w-8 cursor-pointer md:h-7 md:min-w-7 items-center justify-center rounded-md border px-2 text-[12px] font-medium transition-colors ${page === safePage
-                    ? 'border-[#357ABC] bg-[#357ABC] text-white shadow-2xs'
-                    : 'border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F1F5F9]'
+                  ? 'border-[#357ABC] bg-[#357ABC] text-white shadow-2xs'
+                  : 'border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F1F5F9]'
                   }`}
               >
                 {page}
@@ -717,6 +725,7 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
         voucher={activeVoucher}
         allVouchers={vouchers}
         salesOrders={salesOrders}
+        shipments={shipments}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
       />

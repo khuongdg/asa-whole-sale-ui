@@ -15,6 +15,7 @@ const createEmptyExpenseRow = (): ShipmentExpense => ({
   name: '',
   quantity: 1,
   unitPrice: 0,
+  note: '',
 });
 
 export const ExpensePickerModal: React.FC<ExpensePickerModalProps> = ({
@@ -66,13 +67,13 @@ export const ExpensePickerModal: React.FC<ExpensePickerModalProps> = ({
 
   const updateRow = (
     id: string,
-    field: 'name' | 'quantity' | 'unitPrice',
+    field: 'name' | 'quantity' | 'unitPrice' | 'note',
     value: string
   ) => {
     setRows((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r;
-        if (field === 'name') return { ...r, name: value };
+        if (field === 'name' || field === 'note') return { ...r, [field]: value };
         return { ...r, [field]: Math.max(0, Number(value) || 0) };
       })
     );
@@ -84,6 +85,7 @@ export const ExpensePickerModal: React.FC<ExpensePickerModalProps> = ({
       validRows.map((r) => ({
         ...r,
         name: r.name.trim(),
+        note: r.note?.trim() || '',
       }))
     );
     onClose();
@@ -204,6 +206,13 @@ export const ExpensePickerModal: React.FC<ExpensePickerModalProps> = ({
                       </div>
                     </div>
                   </div>
+                  <input
+                    type="text"
+                    value={row.note ?? ''}
+                    onChange={(e) => updateRow(row.id, 'note', e.target.value)}
+                    placeholder="Ghi chú..."
+                    className="h-8 w-full rounded-md border border-[#E2E8F0] bg-[#F8FAFC]/60 px-2.5 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#3274B8] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#3274B8]"
+                  />
                 </div>
               );
             })}
@@ -227,6 +236,9 @@ export const ExpensePickerModal: React.FC<ExpensePickerModalProps> = ({
                 </th>
                 <th className="w-36 whitespace-nowrap px-3 py-2.5 text-right">
                   Thành tiền
+                </th>
+                <th className="min-w-[160px] whitespace-nowrap px-3 py-2.5">
+                  Ghi chú
                 </th>
                 <th className="w-14 whitespace-nowrap px-2 py-2.5 text-center">
                   Xóa
@@ -291,6 +303,17 @@ export const ExpensePickerModal: React.FC<ExpensePickerModalProps> = ({
                     </td>
                     <td className="erp-numeric whitespace-nowrap px-3 py-1.5 text-right font-semibold text-[#0F172A]">
                       {formatNumber(lineTotal)}
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <input
+                        type="text"
+                        value={row.note ?? ''}
+                        onChange={(e) =>
+                          updateRow(row.id, 'note', e.target.value)
+                        }
+                        placeholder="Ghi chú..."
+                        className="h-8 w-full rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#3274B8] focus:outline-none focus:ring-1 focus:ring-[#3274B8]"
+                      />
                     </td>
                     <td className="px-2 py-1.5 text-center">
                       <button
