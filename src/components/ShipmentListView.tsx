@@ -1,9 +1,14 @@
 import { DropdownSelect, pageSizeOptions } from './DropdownSelect';
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, Filter, Pencil, Plus, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Pencil, Plus, Search, X } from 'lucide-react';
 import { SUPPLIERS } from '../data/mockData';
 import type { Shipment, ShipmentStatus, WasteEntryMode } from '../types';
-import { formatNumber, formatDate, getShipmentSummary } from '../utils/format';
+import {
+  formatNumber,
+  formatDate,
+  getCurrentMonthDateRange,
+  getShipmentSummary,
+} from '../utils/format';
 import { SearchableSelect } from './SearchableSelect';
 import { ShipmentDrawer } from './ShipmentDrawer';
 
@@ -31,8 +36,10 @@ interface ShipmentListViewProps {
 export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEntryMode }: ShipmentListViewProps) {
   // Filter states
   const [keyword, setKeyword] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [fromDate, setFromDate] = useState(
+    () => getCurrentMonthDateRange().fromDate
+  );
+  const [toDate, setToDate] = useState(() => getCurrentMonthDateRange().toDate);
   const [supplierFilter, setSupplierFilter] = useState('');
 
   // Pagination states
@@ -115,9 +122,18 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEnt
         <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
           Danh sách chuyến xe
         </h1>
-        <p className="mt-0.5 text-[12.5px] text-[#64748B]">
-          Theo dõi nhập hàng, đối soát số lượng bán – rác hủy và chi phí thanh toán nhà cung cấp.
-        </p>
+      </div>
+
+      {/* Action Bar */}
+      <div className="mb-3 flex items-center justify-start rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <button
+          type="button"
+          onClick={openCreateDrawer}
+          className="flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[linear-gradient(135deg,#357ABC_0%,#1B458E_65%,#1C3D7E_100%)] px-3.5 text-[13px] font-semibold text-white shadow-xs transition-all hover:brightness-110 active:scale-[0.99] sm:px-4"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Tạo chuyến xe
+        </button>
       </div>
 
       {/* Filter Bar */}
@@ -125,19 +141,13 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEnt
         onSubmit={handleSearchSubmit}
         className="mb-4 rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
       >
-        <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-          <Filter className="h-3.5 w-3.5 text-[#94A3B8]" />
-          <span>Bộ lọc &amp; Tìm kiếm chuyến xe</span>
-        </div>
-        <div className="flex flex-wrap items-end gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="min-w-[240px] flex-1">
-            <label className="mb-1 block text-[11.5px] font-medium text-[#475569]">
-              Từ khóa tìm kiếm
-            </label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
               <input
                 type="text"
+                aria-label="Từ khóa tìm kiếm"
                 value={keyword}
                 onChange={(e) => {
                   setKeyword(e.target.value);
@@ -150,9 +160,6 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEnt
           </div>
 
           <div className="w-full sm:w-auto">
-            <label className="mb-1 block text-[11.5px] font-medium text-[#475569]">
-              Khoảng thời gian
-            </label>
             <div className="flex h-9 w-full items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 transition-all focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15">
               <input
                 type="date"
@@ -193,9 +200,6 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEnt
           </div>
 
           <div className="w-full sm:w-56">
-            <label className="mb-1 block text-[11.5px] font-medium text-[#475569]">
-              Nhà cung cấp
-            </label>
             <SearchableSelect
               value={supplierFilter}
               onChange={(val) => {
@@ -211,26 +215,15 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEnt
               ariaLabel="Lọc nhà cung cấp"
             />
           </div>
-
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <button
-              type="button"
-              onClick={openCreateDrawer}
-              className="flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[linear-gradient(135deg,#357ABC_0%,#1B458E_65%,#1C3D7E_100%)] px-3 text-[13px] font-semibold text-white shadow-xs transition-all hover:brightness-110 active:scale-[0.99] sm:px-4"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Tạo chuyến xe
-            </button>
-          </div>
         </div>
       </form>
 
       {/* High-Density Data Table + Mobile Cards + Pagination */}
-      <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="overflow-hidden md:rounded-xl md:border md:border-[#E2E8F0] md:bg-white md:shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         {/* Mobile Card List */}
-        <div className="divide-y divide-[#F1F5F9] md:hidden">
+        <div className="space-y-2.5 md:hidden">
           {paginatedShipments.length === 0 ? (
-            <div className="px-4 py-12 text-center text-[13px] text-[#64748B]">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-12 text-center text-[13px] text-[#64748B]">
               Không tìm thấy chuyến xe nào phù hợp với điều kiện lọc.
             </div>
           ) : (
@@ -242,7 +235,7 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEnt
                 <div
                   key={shipment.id}
                   onClick={() => openShipmentDetails(shipment)}
-                  className="cursor-pointer bg-white p-3.5 transition-colors active:bg-[#F8FAFC]"
+                  className="cursor-pointer rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors active:bg-[#F8FAFC]"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5">
@@ -428,7 +421,7 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEnt
         </div>
 
         {/* Pagination Bar */}
-        <div className="flex items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC]/80 px-3 py-2.5 text-[12px] md:px-4 md:text-[12.5px] text-[#64748B] md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
+        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-[12px] text-[#64748B] shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:mt-0 md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:rounded-none md:border-0 md:border-t md:bg-[#F8FAFC]/80 md:px-4 md:text-[12.5px] md:shadow-none">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 md:justify-self-start">
             <span>
               Hiển thị{' '}

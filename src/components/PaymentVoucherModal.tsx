@@ -775,15 +775,6 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl border-[#FDE68A] bg-[#FFFBEB] px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3">
-        <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide text-[#92400E] sm:text-[12px]">
-          Tổng tiền
-        </div>
-        <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold text-[#B45309] sm:text-[18px]">
-          {formatCurrency(paymentSummary.roundsTotal)}
-        </div>
-      </div>
-
       <div
         className={`flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3 ${isExpense
             ? 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]'
@@ -801,6 +792,15 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         </div>
         <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold sm:text-[18px]">
           {formatCurrency(paymentSummary.actualCash)}
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl border-[#FDE68A] bg-[#FFFBEB] px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3">
+        <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide text-[#92400E] sm:text-[12px]">
+          Tổng tiền
+        </div>
+        <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold text-[#B45309] sm:text-[18px]">
+          {formatCurrency(paymentSummary.roundsTotal)}
         </div>
       </div>
     </>
@@ -829,6 +829,9 @@ disabled={isReadOnly}
       Thêm dòng
     </button>
   );
+
+  const showAllocationGroups =
+    Boolean(customerId && hasLoadedDocs) || allocations.length > 0;
 
   const allocationGroups = [
     {
@@ -991,41 +994,45 @@ disabled={isReadOnly}
             </div>
           </section>
 
-          <div className="grid min-w-0 shrink-0 grid-cols-2 gap-x-1 gap-y-1.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-center sm:gap-3 sm:px-6 sm:py-3 lg:grid-cols-4">
-            {summaryCards}
-          </div>
-          <div ref={formBody} className="min-h-0 flex-1 overflow-auto overscroll-contain">
-            <section className="space-y-4 px-4 py-3.5 sm:px-6 sm:py-4">
-              <div>
-                <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <h3 className="min-w-0 truncate text-[11.5px] font-bold uppercase tracking-wide text-[#0F172A] sm:text-[12px] sm:tracking-wider">
-                    {isExpense
-                      ? 'Chứng từ chi tiền'
-                      : isDeposit
-                        ? 'Chứng từ đặt cọc'
-                        : 'Chứng từ thanh toán'}
-                  </h3>
-                  {!isReadOnly && (
-                    <button
-                      type="button"
-                      disabled={!customerId}
-                      onClick={handleLoadDocs}
-                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-2.5 text-[11.5px] font-semibold text-[#3274B8] transition-all hover:bg-[#3274B8] hover:text-white disabled:cursor-not-allowed disabled:border-[#E2E8F0] disabled:bg-[#F8FAFC] disabled:text-[#94A3B8] sm:px-3 sm:text-[12px]"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      {hasLoadedDocs ? 'Tải lại danh sách' : 'Lấy danh sách chứng từ'}
-                    </button>
-                  )}
-                </div>
+          <div ref={formBody} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <section className="flex min-h-0 flex-1 flex-col px-4 py-3.5 sm:px-6 sm:py-4">
+              <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+                <h3 className="min-w-0 truncate text-[11.5px] font-bold uppercase tracking-wide text-[#0F172A] sm:text-[12px] sm:tracking-wider">
+                  {isExpense
+                    ? 'Chứng từ chi tiền'
+                    : isDeposit
+                      ? 'Chứng từ đặt cọc'
+                      : 'Chứng từ thanh toán'}
+                </h3>
+                {!isReadOnly && (
+                  <button
+                    type="button"
+                    disabled={!customerId}
+                    onClick={handleLoadDocs}
+                    className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-2.5 text-[11.5px] font-semibold text-[#3274B8] transition-all hover:bg-[#3274B8] hover:text-white disabled:cursor-not-allowed disabled:border-[#E2E8F0] disabled:bg-[#F8FAFC] disabled:text-[#94A3B8] sm:px-3 sm:text-[12px]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    {hasLoadedDocs ? 'Tải lại danh sách' : 'Lấy danh sách chứng từ'}
+                  </button>
+                )}
+              </div>
 
-                <div className="space-y-2 md:hidden">
-                  <h4 className="text-[11px] font-semibold uppercase tracking-wide text-[#0F172A]">
-                    {isExpense
-                      ? 'Phiếu chi'
-                      : isDeposit
-                        ? 'Phiếu đặt cọc'
-                        : 'Phiếu thanh toán'}
-                  </h4>
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain md:hidden">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wide text-[#0F172A]">
+                      {isExpense
+                        ? 'Phiếu chi'
+                        : isDeposit
+                          ? 'Phiếu đặt cọc'
+                          : 'Phiếu thanh toán'}
+                    </h4>
+                    {paymentSummary.roundsTotal > 0 && (
+                      <span className="erp-numeric text-[12px] font-bold text-[#0F172A]">
+                        {formatCurrency(paymentSummary.roundsTotal)}
+                      </span>
+                    )}
+                  </div>
                   {paymentRounds.map((r, idx) => (
                     <div
                       key={r.id}
@@ -1058,7 +1065,7 @@ disabled={isReadOnly}
                       </div>
                       <div className="mt-2">
                         <label className="mb-0.5 block text-[10.5px] font-medium text-[#64748B]">
-                          Tiền
+                          Số Tiền
                         </label>
                         <input
                           type="text"
@@ -1084,24 +1091,45 @@ disabled={isReadOnly}
                   ))}
                   {addRoundButton}
                 </div>
-              </div>
 
-              {allocationGroups.map(({ key, title, rows, noRows }) => {
+              {showAllocationGroups &&
+                allocationGroups.map(({ key, title, rows, noRows }) => {
                 const isDepositTable = key === 'deposits' || key === 'receipts';
                 const headingId = `payment-allocation-${key}`;
                 const emptyMessage = customerId
                   ? noRows
                   : 'Chọn khách hàng để xem chứng từ.';
+                const groupSelectedTotal = rows
+                  .filter((al) => al.selected)
+                  .reduce(
+                    (sum, al) =>
+                      sum +
+                      (isDepositTable
+                        ? Math.abs(Number(al.originalAmount) || 0)
+                        : Number(al.originalAmount) || 0),
+                    0
+                  );
 
                 return (
                   <section key={key} aria-labelledby={headingId} className="md:hidden">
-                    <div className="mb-2.5 flex items-center gap-2">
-                      <h4 id={headingId} className="text-[11px] font-semibold uppercase tracking-wide text-[#0F172A]">
-                        {title}
-                      </h4>
-                      <span className="whitespace-nowrap rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#475569]">
-                        {rows.length} phiếu
-                      </span>
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <h4 id={headingId} className="text-[11px] font-semibold uppercase tracking-wide text-[#0F172A]">
+                          {title}
+                        </h4>
+                        <span className="whitespace-nowrap rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#475569]">
+                          {rows.length} phiếu
+                        </span>
+                      </div>
+                      {groupSelectedTotal > 0 && (
+                        <span
+                          className={`erp-numeric text-[12px] font-bold ${
+                            isDepositTable ? 'text-[#2563EB]' : 'text-[#0F172A]'
+                          }`}
+                        >
+                          {formatCurrency(groupSelectedTotal)}
+                        </span>
+                      )}
                     </div>
 
                     {/* Mobile Allocation Card List */}
@@ -1164,7 +1192,7 @@ disabled={isReadOnly}
                               <div className="mt-2.5 grid grid-cols-2 gap-2">
                                 <div>
                                   <div className="text-[10.5px] font-medium text-[#64748B]">
-                                    Tiền
+                                    Số Tiền
                                   </div>
                                   <div
                                     className={`erp-numeric mt-1 text-[13px] font-semibold ${isDepositTable
@@ -1179,7 +1207,7 @@ disabled={isReadOnly}
                                 </div>
                                 <div>
                                   <div className="mb-0.5 text-[10.5px] font-medium text-[#64748B]">
-                                    Thanh toán
+                                    Số Tiền Thanh Toán
                                   </div>
                                   {isDepositTable ? (
                                     <div className="erp-numeric mt-1 text-[13px] font-medium text-[#94A3B8]">
@@ -1202,27 +1230,53 @@ disabled={isReadOnly}
                   </section>
                 );
               })}
-              <div className="hidden overflow-x-auto rounded-xl border border-[#E2E8F0] md:block">
+              {showAllocationGroups && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 md:hidden">
+                  <span className="text-[12px] font-bold uppercase tracking-wide text-[#0F172A]">
+                    Tổng cộng
+                  </span>
+                  <div className="flex items-center gap-4 text-right">
+                    <div>
+                      <div className="text-[10px] font-medium text-[#64748B]">Số Tiền</div>
+                      <div className="erp-numeric text-[13px] font-bold text-[#2563EB]">
+                        {formatCurrency(paymentSummary.roundsTotal + paymentSummary.depositOffsetTotal)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-medium text-[#64748B]">Số Tiền Thanh Toán</div>
+                      <div className="erp-numeric text-[13px] font-bold text-[#0F172A]">
+                        {formatCurrency(paymentSummary.docsSelectedTotal)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              </div>
+              <div className="hidden min-h-0 flex-1 overflow-auto overscroll-contain rounded-xl border border-[#E2E8F0] md:block">
                 <table aria-label="Chứng từ thanh toán" className="w-full min-w-[720px] border-collapse text-left">
-                  <thead className="bg-[#F8FAFC] text-[11px] uppercase tracking-wider text-[#64748B]">
+                  <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] uppercase tracking-wider text-[#64748B]">
                     <tr>
                       <th scope="col" className="w-12 px-3 py-2.5 text-center">STT</th>
                       <th scope="col" className="w-48 px-3 py-2.5">Mã chứng từ / Đợt</th>
                       <th scope="col" className="w-36 px-3 py-2.5">Ngày</th>
-                      <th scope="col" className="w-32 px-3 py-2.5 text-right">Tiền</th>
-                      <th scope="col" className="w-44 px-3 py-2.5 text-right">Thanh toán</th>
+                      <th scope="col" className="w-32 px-3 py-2.5 text-right">Số Tiền</th>
+                      <th scope="col" className="w-48 whitespace-nowrap px-3 py-2.5 text-right">Số Tiền Thanh Toán</th>
                       <th scope="col" className="w-16 px-2 py-2.5 text-center">Chọn</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
-                    <tr>
-                      <th colSpan={6} scope="rowgroup" className="bg-[#F1F5F9] px-3 py-2 text-xs text-[#334155]">
+                    <tr className="bg-[#F1F5F9]">
+                      <th colSpan={3} scope="rowgroup" className="px-3 py-2 text-left text-xs text-[#334155]">
                         {isExpense
                           ? 'Phiếu chi'
                           : isDeposit
                             ? 'Phiếu đặt cọc'
                             : 'Phiếu thanh toán'}
                       </th>
+                      <th className="erp-numeric px-3 py-2 text-right text-xs font-bold text-[#0F172A]">
+                        {paymentSummary.roundsTotal > 0 ? formatCurrency(paymentSummary.roundsTotal) : ''}
+                      </th>
+                      <th colSpan={2} />
                     </tr>
                     {paymentRounds.map((r, idx) => (
                       <tr
@@ -1295,12 +1349,34 @@ disabled={isReadOnly}
                       </tr>
                     )}
                   </tbody>
-                  {allocationGroups.map(({ key, title, rows, noRows }) => {
+                  {showAllocationGroups &&
+                allocationGroups.map(({ key, title, rows, noRows }) => {
                     const isDepositTable = key === 'deposits' || key === 'receipts';
                     const emptyMessage = customerId ? noRows : 'Chọn khách hàng để xem chứng từ.';
+                    const groupSelectedTotal = rows
+                      .filter((al) => al.selected)
+                      .reduce(
+                        (sum, al) =>
+                          sum +
+                          (isDepositTable
+                            ? Math.abs(Number(al.originalAmount) || 0)
+                            : Number(al.originalAmount) || 0),
+                        0
+                      );
                     return (
                       <tbody key={key} className="divide-y divide-[#F1F5F9] text-[13px]">
-                        <tr><th colSpan={6} scope="rowgroup" className="bg-[#F1F5F9] px-3 py-2 text-xs text-[#334155]">{title} <span className="font-normal text-[#64748B]">({rows.length})</span></th></tr>
+                        <tr className="bg-[#F1F5F9]">
+                          <th colSpan={3} scope="rowgroup" className="px-3 py-2 text-left text-xs text-[#334155]">
+                            {title} <span className="font-normal text-[#64748B]">({rows.length})</span>
+                          </th>
+                          <th className="erp-numeric px-3 py-2 text-right text-xs font-bold text-[#2563EB]">
+                            {isDepositTable && groupSelectedTotal > 0 ? formatCurrency(groupSelectedTotal) : ''}
+                          </th>
+                          <th className="erp-numeric px-3 py-2 text-right text-xs font-bold text-[#0F172A]">
+                            {!isDepositTable && groupSelectedTotal > 0 ? formatCurrency(groupSelectedTotal) : ''}
+                          </th>
+                          <th />
+                        </tr>
                         {rows.length === 0 ? (
                           <tr>
                             <td
@@ -1394,6 +1470,20 @@ disabled={isReadOnly}
                       </tbody>
                     );
                   })}
+                  <tfoot className="border-t border-[#E2E8F0] bg-[#F8FAFC] text-[13px]">
+                    <tr>
+                      <td colSpan={3} className="border-r border-[#F1F5F9] px-3 py-2.5 font-bold uppercase tracking-wide text-[#0F172A]">
+                        Tổng cộng
+                      </td>
+                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right font-bold text-[#2563EB]">
+                        {formatCurrency(paymentSummary.roundsTotal + paymentSummary.depositOffsetTotal)}
+                      </td>
+                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right font-bold text-[#0F172A]">
+                        {formatCurrency(paymentSummary.docsSelectedTotal)}
+                      </td>
+                      <td />
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             </section>
@@ -1401,28 +1491,32 @@ disabled={isReadOnly}
         </div>
 
         {/* FOOTER SUMMARY CARDS & ACTIONS */}
-        <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4">
-          {(!isReadOnly || depositNote) && (
-            <label className="block text-[12px] font-medium text-[#334155]">
-              Ghi chú
-              <textarea
-                rows={2}
-                value={depositNote}
-                readOnly={isReadOnly}
-disabled={isReadOnly}
-                onChange={(e) => setDepositNote(e.target.value)}
-                placeholder={
-                  isExpense
-                    ? 'Nhập ghi chú phiếu chi'
-                    : isDeposit
-                      ? 'Nhập ghi chú phiếu đặt cọc'
-                      : 'Nhập ghi chú phiếu thanh toán'
-                }
-                className="mt-1 block w-full resize-none rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"
-              />
-            </label>
-          )}
-          <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 flex-col gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 sm:gap-2.5 sm:px-6 sm:py-3">
+          <div className="grid min-w-0 grid-cols-2 gap-x-1 gap-y-1.5 text-center sm:gap-3 lg:grid-cols-4">
+            {summaryCards}
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-3">
+            {(!isReadOnly || depositNote) && (
+              <label className="block min-w-0 flex-1 text-[11.5px] font-medium text-[#334155]">
+                Ghi chú
+                <input
+                  type="text"
+                  value={depositNote}
+                  readOnly={isReadOnly}
+                  disabled={isReadOnly}
+                  onChange={(e) => setDepositNote(e.target.value)}
+                  placeholder={
+                    isExpense
+                      ? 'Nhập ghi chú phiếu chi'
+                      : isDeposit
+                        ? 'Nhập ghi chú phiếu đặt cọc'
+                        : 'Nhập ghi chú phiếu thanh toán'
+                  }
+                  className="mt-1 block h-9.5 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] font-normal text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"
+                />
+              </label>
+            )}
+            <div className="flex shrink-0 items-center justify-end gap-2 sm:ml-auto sm:gap-2.5">
             {isReadOnly ? (
               <button
                 type="button"
@@ -1455,6 +1549,7 @@ disabled={isReadOnly}
                 </button>
               </>
             )}
+            </div>
           </div>
         </div>
       </form>
