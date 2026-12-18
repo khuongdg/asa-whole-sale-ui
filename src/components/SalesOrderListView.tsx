@@ -33,15 +33,15 @@ const ORDER_STATUS_LABEL: Record<
 > = {
   pending: {
     text: 'Đang xử lý',
-    className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
+    className: 'border-[#FDE68A] dark:border-[#D97706]/45 bg-[#FFFBEB] dark:bg-[#78350F]/40 text-[#B45309] dark:text-[#FCD34D]',
   },
   completed: {
     text: 'Đã thanh toán',
-    className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
+    className: 'border-[#A7F3D0] dark:border-[#059669]/45 bg-[#ECFDF5] dark:bg-[#064E3B]/40 text-[#047857] dark:text-[#6EE7B7]',
   },
   cancelled: {
     text: 'Đã hủy',
-    className: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
+    className: 'border-[#FECACA] dark:border-[#DC2626]/45 bg-[#FEF2F2] dark:bg-[#7F1D1D]/40 text-[#B91C1C] dark:text-[#FCA5A5]',
   },
 };
 
@@ -174,13 +174,13 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
     <>
       {/* Page Header */}
       <div className="mb-3 shrink-0 sm:mb-4">
-        <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
+        <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
           Danh sách Phiếu bán hàng
         </h1>
       </div>
 
       {/* Action Bar */}
-      <div className="mb-2.5 flex shrink-0 items-center justify-start rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:mb-3">
+      <div className="mb-2.5 flex shrink-0 items-center justify-start rounded-xl border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:mb-3">
         <button
           type="button"
           onClick={openCreateModal}
@@ -194,7 +194,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
       {/* Filter Bar */}
       <form
         onSubmit={handleSearchSubmit}
-        className="mb-3 shrink-0 rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:mb-4 sm:p-3.5"
+        className="mb-3 shrink-0 rounded-xl border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] p-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:mb-4 sm:p-3.5"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="w-full min-w-0 sm:w-auto sm:flex-[1_1_11rem]">
@@ -208,13 +208,13 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                   setCurrentPage(1);
                 }}
                 placeholder="Tìm theo tên hoặc mã phiếu..."
-                className="h-9 w-full rounded-lg border border-[#E2E8F0] bg-white pl-8.5 pr-3 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+                className="h-9 w-full rounded-lg border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] pl-8.5 pr-3 text-[13px] text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] transition-all focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
               />
             </div>
           </div>
 
           <div className="w-full sm:w-auto">
-            <div className="flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-2.5 transition-all focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15">
+            <div className="flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-2.5 transition-all focus-within:border-[#2563EB] dark:focus-within:border-[#60A5FA] focus-within:ring-2 focus-within:ring-[#2563EB]/15">
               <Calendar className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
               <input
                 type="date"
@@ -224,7 +224,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                   setCurrentPage(1);
                 }}
                 aria-label="Từ ngày"
-                className="erp-numeric h-7 min-w-0 flex-1 bg-transparent text-[12.5px] text-[#0F172A] focus:outline-none sm:w-[118px] sm:flex-initial"
+                className="erp-numeric h-7 min-w-0 flex-1 bg-transparent text-[12.5px] text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none sm:w-[118px] sm:flex-initial"
               />
               <span className="text-[#94A3B8]">–</span>
               <input
@@ -235,7 +235,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                   setCurrentPage(1);
                 }}
                 aria-label="Đến ngày"
-                className="erp-numeric h-7 min-w-0 flex-1 bg-transparent text-[12.5px] text-[#0F172A] focus:outline-none sm:w-[118px] sm:flex-initial"
+                className="erp-numeric h-7 min-w-0 flex-1 bg-transparent text-[12.5px] text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none sm:w-[118px] sm:flex-initial"
               />
               {(fromDate || toDate) && (
                 <button
@@ -245,7 +245,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                     setToDate('');
                     setCurrentPage(1);
                   }}
-                  className="ml-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#475569]"
+                  className="ml-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#24324B] hover:text-[#475569] dark:hover:text-[#E2E8F0]"
                   title="Xóa khoảng ngày"
                 >
                   <X className="h-3 w-3" />
@@ -274,11 +274,11 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
       </form>
 
       {/* Data Table + Mobile Cards + Pagination */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1 md:flex md:flex-col md:overflow-hidden md:rounded-xl md:border md:border-[#E2E8F0] md:bg-white md:pb-0 md:shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1 md:flex md:flex-col md:overflow-hidden md:rounded-xl md:border md:border-[#E2E8F0] dark:md:border-[#26334D] md:bg-white dark:md:bg-[#131C2E] md:pb-0 md:shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         {/* Mobile Card List */}
         <div className="space-y-2.5 md:hidden">
           {paginatedOrders.length === 0 ? (
-            <div className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-12 text-center text-[13px] text-[#64748B]">
+            <div className="rounded-xl border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-4 py-12 text-center text-[13px] text-[#64748B] dark:text-[#94A3B8]">
               Không tìm thấy phiếu bán hàng nào phù hợp với điều kiện lọc.
             </div>
           ) : (
@@ -294,10 +294,10 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                 <div
                   key={order.id}
                   onClick={() => openOrderDetails(order)}
-                  className="cursor-pointer rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors active:bg-[#F8FAFC]"
+                  className="cursor-pointer rounded-xl border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors active:bg-[#F8FAFC] dark:active:bg-[#24324B]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="erp-code text-[13.5px] font-semibold text-[#1C3D7E]">
+                    <span className="erp-code text-[13.5px] font-semibold text-[#1C3D7E] dark:text-[#93C5FD]">
                       {order.code || '—'}
                     </span>
                     <span
@@ -307,27 +307,27 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                     </span>
                   </div>
 
-                  <div className="erp-numeric mt-0.5 text-[12px] text-[#64748B]">
+                  <div className="erp-numeric mt-0.5 text-[12px] text-[#64748B] dark:text-[#94A3B8]">
                     Ngày bán: {formatDate(order.saleDate) || '—'}
                   </div>
-                  <div className="mt-1.5 text-[13px] font-medium text-[#0F172A]">
+                  <div className="mt-1.5 text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                     {order.customerName}
                   </div>
 
-                  <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-lg border border-[#F1F5F9] bg-[#F8FAFC] p-2">
+                  <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-lg border border-[#F1F5F9] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#1B263B] p-2">
                     <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                         Tổng số lượng
                       </div>
-                      <div className="erp-numeric text-[12.5px] font-medium text-[#0F172A]">
+                      <div className="erp-numeric text-[12.5px] font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                         {summary.totalQty.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                         Tổng tiền
                       </div>
-                      <div className="erp-numeric text-[12.5px] font-bold text-[#0F172A]">
+                      <div className="erp-numeric text-[12.5px] font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         {formatCurrency(summary.totalAmount)}
                       </div>
                     </div>
@@ -340,7 +340,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                     <button
                       type="button"
                       onClick={() => openOrderDetails(order)}
-                      className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[12px] font-medium text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                      className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-md border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-2.5 text-[12px] font-medium text-[#475569] dark:text-[#CBD5E1] hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/45 hover:text-[#2563EB] dark:hover:text-[#93C5FD]"
                       aria-label={
                         effectiveStatus === 'completed' ||
                         effectiveStatus === 'cancelled'
@@ -364,21 +364,21 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
 
         <div className="hidden min-h-0 flex-1 overflow-auto overscroll-contain md:block">
           <table className="w-full min-w-[860px] border-collapse text-left">
-            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC] dark:bg-[#1B263B] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
               <tr>
-                <th className="w-40 whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5">
+                <th className="w-40 whitespace-nowrap border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-2.5">
                   Mã phiếu
                 </th>
-                <th className="min-w-[220px] border-r border-[#F1F5F9] px-3.5 py-2.5">
+                <th className="min-w-[220px] border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-2.5">
                   Khách hàng
                 </th>
-                <th className="w-36 whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5 text-right">
+                <th className="w-36 whitespace-nowrap border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-2.5 text-right">
                   Tổng số lượng
                 </th>
-                <th className="w-44 whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5 text-right">
+                <th className="w-44 whitespace-nowrap border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-2.5 text-right">
                   Tổng tiền
                 </th>
-                <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-2.5 text-center">
+                <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-2.5 text-center">
                   Trạng thái
                 </th>
                 <th className="w-24 whitespace-nowrap px-3 py-2.5 text-center">
@@ -387,12 +387,12 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
+            <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#26334D] text-[13px]">
               {paginatedOrders.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="py-14 text-center text-[13px] text-[#64748B]"
+                    className="py-14 text-center text-[13px] text-[#64748B] dark:text-[#94A3B8]"
                   >
                     Không tìm thấy phiếu bán hàng nào phù hợp với điều kiện lọc.
                   </td>
@@ -410,28 +410,28 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                     <tr
                       key={order.id}
                       onClick={() => openOrderDetails(order)}
-                      className="group h-[40px] cursor-pointer bg-white transition-colors hover:bg-[#F8FAFC]"
+                      className="group h-[40px] cursor-pointer bg-white dark:bg-[#131C2E] transition-colors hover:bg-[#F8FAFC] dark:hover:bg-[#24324B]"
                     >
-                      <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5">
-                        <span className="erp-code font-semibold text-[#1C3D7E]">
+                      <td className="whitespace-nowrap border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-1.5">
+                        <span className="erp-code font-semibold text-[#1C3D7E] dark:text-[#93C5FD]">
                           {order.code || '—'}
                         </span>
-                        <div className="erp-numeric mt-0.5 text-[11.5px] font-normal text-[#64748B]">
+                        <div className="erp-numeric mt-0.5 text-[11.5px] font-normal text-[#64748B] dark:text-[#94A3B8]">
                           Ngày bán: {formatDate(order.saleDate) || '—'}
                         </div>
                       </td>
-                      <td className="border-r border-[#F1F5F9] px-3.5 py-1.5 font-medium text-[#0F172A]">
+                      <td className="border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-1.5 font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                         <div className="line-clamp-1" title={order.customerName}>
                           {order.customerName}
                         </div>
                       </td>
-                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-medium text-[#0F172A]">
+                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-1.5 text-right font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                         {summary.totalQty.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
                       </td>
-                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-right font-semibold text-[#0F172A]">
+                      <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-1.5 text-right font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         {formatCurrency(summary.totalAmount)}
                       </td>
-                      <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3.5 py-1.5 text-center">
+                      <td className="whitespace-nowrap border-r border-[#F1F5F9] dark:border-[#1E293B] px-3.5 py-1.5 text-center">
                         <span
                           className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusBadge.className}`}
                         >
@@ -446,7 +446,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                           <button
                             type="button"
                             onClick={() => openOrderDetails(order)}
-                            className="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-1.5 text-[#64748B] transition-colors hover:bg-[#EFF6FF] hover:text-[#2563EB]"
+                            className="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-1.5 text-[#64748B] dark:text-[#94A3B8] transition-colors hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/45 hover:text-[#2563EB] dark:hover:text-[#93C5FD]"
                             title={
                               effectiveStatus === 'completed' ||
                               effectiveStatus === 'cancelled'
@@ -472,15 +472,15 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
         </div>
 
         {/* Centered Pagination Bar */}
-        <div className="mt-2.5 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-[12px] text-[#64748B] shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:mt-0 md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:rounded-none md:border-0 md:border-t md:bg-[#F8FAFC]/80 md:px-4 md:text-[12.5px] md:shadow-none">
+        <div className="mt-2.5 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-3 py-2.5 text-[12px] text-[#64748B] dark:text-[#94A3B8] shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:mt-0 md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:rounded-none md:border-0 md:border-t md:bg-[#F8FAFC]/80 dark:md:bg-[#1B263B]/80 md:px-4 md:text-[12.5px] md:shadow-none">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 md:justify-self-start">
             <span>
               Hiển thị{' '}
-              <strong className="erp-numeric font-semibold text-[#0F172A]">
+              <strong className="erp-numeric font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 {startIndex}–{endIndex}
               </strong>{' '}
               /{' '}
-              <strong className="erp-numeric font-semibold text-[#0F172A]">
+              <strong className="erp-numeric font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 {filteredOrders.length}
               </strong>{' '}
               phiếu
@@ -505,7 +505,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#334155] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-40 md:h-7 md:w-7"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] text-[#334155] dark:text-[#E2E8F0] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[#24324B] disabled:cursor-not-allowed disabled:opacity-40 md:h-7 md:w-7"
               title="Trang trước"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -518,7 +518,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                 onClick={() => setCurrentPage(page)}
                 className={`erp-numeric flex h-8 min-w-8 cursor-pointer md:h-7 md:min-w-7 items-center justify-center rounded-md border px-2 text-[12px] font-medium transition-colors ${page === safePage
                     ? 'border-[#357ABC] bg-[#357ABC] text-white shadow-2xs'
-                    : 'border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F1F5F9]'
+                    : 'border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] text-[#334155] dark:text-[#E2E8F0] hover:bg-[#F1F5F9] dark:hover:bg-[#24324B]'
                   }`}
               >
                 {page}
@@ -529,16 +529,16 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#334155] transition-colors hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-40 md:h-7 md:w-7"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] text-[#334155] dark:text-[#E2E8F0] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[#24324B] disabled:cursor-not-allowed disabled:opacity-40 md:h-7 md:w-7"
               title="Trang sau"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="hidden justify-self-end text-right text-[12px] text-[#64748B] md:block">
+          <div className="hidden justify-self-end text-right text-[12px] text-[#64748B] dark:text-[#94A3B8] md:block">
             Trang{' '}
-            <span className="erp-numeric font-medium text-[#0F172A]">
+            <span className="erp-numeric font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               {safePage}
             </span>{' '}
             / <span className="erp-numeric">{totalPages}</span>

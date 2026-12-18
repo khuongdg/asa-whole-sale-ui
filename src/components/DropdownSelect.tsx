@@ -96,10 +96,10 @@ export function DropdownSelect({ value, options, onChange, ariaLabel, disabled, 
             if (option) choose(option.value);
           }
         }}
-        className={`flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 border border-[#E2E8F0] bg-white text-left text-[#0F172A] focus-visible:border-[#2563EB] focus-visible:outline-2 focus-visible:outline-[#2563EB]/30 disabled:cursor-default disabled:bg-[#F8FAFC] ${compact ? 'erp-numeric h-7 min-w-[64px] rounded-md px-2.5 text-[12px]' : 'h-9 rounded-lg px-3 text-[13px]'}`}
+        className={`flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] text-left text-[#0F172A] dark:text-[#F1F5F9] focus-visible:border-[#2563EB] dark:focus-visible:border-[#60A5FA] focus-visible:outline-2 focus-visible:outline-[#2563EB]/30 disabled:cursor-default disabled:bg-[#F8FAFC] dark:disabled:bg-[#0F172A] ${compact ? 'erp-numeric h-7 min-w-[64px] rounded-md px-2.5 text-[12px]' : 'h-9 rounded-lg px-3 text-[13px]'}`}
       >
         <span className="truncate">{options[selectedIndex]?.label ?? options[0]?.label}</span>
-        {!disabled && <ChevronDown className="size-4 shrink-0 text-[#64748B]" aria-hidden="true" />}
+        {!disabled && <ChevronDown className="size-4 shrink-0 text-[#64748B] dark:text-[#94A3B8]" aria-hidden="true" />}
       </button>
       {anchor && createPortal(
         <div
@@ -113,7 +113,7 @@ export function DropdownSelect({ value, options, onChange, ariaLabel, disabled, 
             maxHeight: Math.min(240, (above ? anchor.top : availableBelow) - 8),
             ...(above ? { bottom: window.innerHeight - anchor.top + 4 } : { top: anchor.bottom + 4 }),
           }}
-          className="fixed z-[80] overflow-y-auto overscroll-contain rounded-lg border border-[#E2E8F0] bg-white p-1 shadow-lg"
+          className="fixed z-[80] overflow-y-auto overscroll-contain rounded-lg border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] p-1 shadow-lg"
           onMouseDown={(event) => event.preventDefault()}
           onClick={(event) => event.stopPropagation()}
         >
@@ -125,10 +125,10 @@ export function DropdownSelect({ value, options, onChange, ariaLabel, disabled, 
               aria-selected={value === option.value}
               onMouseMove={() => setActiveIndex(index)}
               onClick={() => choose(option.value)}
-              className={`flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-[13px] text-[#0F172A] ${index === activeIndex ? 'bg-[#EFF6FF]' : ''}`}
+              className={`flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-[13px] text-[#0F172A] dark:text-[#F1F5F9] ${index === activeIndex ? 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35' : ''}`}
             >
               <span className="min-w-0 break-words">{option.label}</span>
-              {value === option.value && <Check className="size-4 shrink-0 text-[#1B458E]" aria-hidden="true" />}
+              {value === option.value && <Check className="size-4 shrink-0 text-[#1B458E] dark:text-[#93C5FD]" aria-hidden="true" />}
             </div>
           ))}
         </div>,

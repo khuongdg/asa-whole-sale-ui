@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { PaymentListView } from './components/PaymentListView';
 import { SalesOrderListView } from './components/SalesOrderListView';
 import { ShipmentListView } from './components/ShipmentListView';
 import { WorkspaceSidebar, type WorkspaceModule } from './components/WorkspaceSidebar';
 import { INITIAL_PAYMENT_VOUCHERS, INITIAL_SALES_ORDERS, INITIAL_SHIPMENTS } from './data/mockData';
-import type { PaymentVoucher, SalesOrder, Shipment, WasteEntryMode } from './types';
+import { LanguageProvider } from './i18n';
+import type { Language, PaymentVoucher, SalesOrder, Shipment, ThemeMode, WasteEntryMode } from './types';
 import { formatCurrency, generatePaymentCode } from './utils/format';
 
 const wasteEntryModeKey = 'asa.waste-entry-mode';
+const themeModeKey = 'asa.theme-mode';
+const languageKey = 'asa.language';
 
 export function App() {
   const [signedOut, setSignedOut] = useState(false);
@@ -24,6 +27,48 @@ export function App() {
     setWasteEntryMode(mode);
     try {
       localStorage.setItem(wasteEntryModeKey, mode);
+    } catch {
+      // The preference still applies in memory when storage is unavailable.
+    }
+  };
+
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    try {
+      return localStorage.getItem(themeModeKey) === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', themeMode === 'dark');
+  }, [themeMode]);
+
+  const changeThemeMode = (mode: ThemeMode) => {
+    setThemeMode(mode);
+    try {
+      localStorage.setItem(themeModeKey, mode);
+    } catch {
+      // The preference still applies in memory when storage is unavailable.
+    }
+  };
+
+  const [language, setLanguage] = useState<Language>(() => {
+    try {
+      return localStorage.getItem(languageKey) === 'en' ? 'en' : 'vi';
+    } catch {
+      return 'vi';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  const changeLanguage = (lang: Language) => {
+    setLanguage(lang);
+    try {
+      localStorage.setItem(languageKey, lang);
     } catch {
       // The preference still applies in memory when storage is unavailable.
     }
@@ -271,61 +316,67 @@ export function App() {
 
   if (signedOut) {
     return (
-      <main className="grid min-h-dvh place-items-center bg-[#F8FAFC] p-4 text-[#0F172A]">
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 text-center">
-          <h1 className="font-semibold">Đã đăng xuất khỏi bản demo ASA</h1>
-          <button type="button" onClick={() => setSignedOut(false)}
-            className="mt-4 cursor-pointer rounded-lg bg-[#357ABC] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3274B8]">
-            Mở lại bản demo
-          </button>
-        </div>
-      </main>
+      <LanguageProvider language={language} setLanguage={changeLanguage}>
+        <main className="grid min-h-dvh place-items-center bg-[#F8FAFC] p-4 text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F1F5F9]">
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 text-center dark:border-[#26334D] dark:bg-[#131C2E]">
+            <h1 className="font-semibold">Đã đăng xuất khỏi bản demo ASA</h1>
+            <button type="button" onClick={() => setSignedOut(false)}
+              className="mt-4 cursor-pointer rounded-lg bg-[#357ABC] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3274B8]">
+              Mở lại bản demo
+            </button>
+          </div>
+        </main>
+      </LanguageProvider>
     );
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A] lg:grid lg:grid-cols-[216px_minmax(0,1fr)]">
-      {/* Toast Notification */}
-      {toast && (
-        <div className="animate-modal-in fixed right-5 top-4 z-50 flex items-center gap-2 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-[13px] font-medium text-[#047857] shadow-lg">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
+    <LanguageProvider language={language} setLanguage={changeLanguage}>
+      <div className="flex h-dvh flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F1F5F9] lg:grid lg:grid-cols-[216px_minmax(0,1fr)]">
+        {/* Toast Notification */}
+        {toast && (
+          <div className="animate-modal-in fixed right-5 top-4 z-50 flex items-center gap-2 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-[13px] font-medium text-[#047857] shadow-lg dark:border-[#059669]/50 dark:bg-[#064E3B] dark:text-[#6EE7B7]">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{toast}</span>
+          </div>
+        )}
 
-      <WorkspaceSidebar
-        activeModule={activeModule}
-        onSelectModule={setActiveModule}
-        wasteEntryMode={wasteEntryMode}
-        onWasteEntryModeChange={changeWasteEntryMode}
-        onLogout={() => setSignedOut(true)}
-      />
-
-      <main className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-2 py-3 sm:px-3 lg:h-dvh lg:py-5">
-        {activeModule === 'payments' ? (
-          <PaymentListView
-            vouchers={paymentVouchers}
-            salesOrders={salesOrders}
-            shipments={shipments}
-            onSaveVoucher={handleSavePaymentVoucher}
-            onDeleteVoucher={handleDeletePaymentVoucher}
-          />
-        ) : activeModule === 'sales' ? (
-          <SalesOrderListView
-            orders={salesOrders}
-            paymentVouchers={paymentVouchers}
-            shipments={shipments}
-            onSaveOrder={handleSaveSalesOrder}
-          />
-        ) : null}
-        <ShipmentListView
-          isActive={activeModule === 'shipments'}
+        <WorkspaceSidebar
+          activeModule={activeModule}
+          onSelectModule={setActiveModule}
           wasteEntryMode={wasteEntryMode}
-          shipments={shipments}
-          onSaveShipment={handleSaveShipment}
+          onWasteEntryModeChange={changeWasteEntryMode}
+          themeMode={themeMode}
+          onThemeModeChange={changeThemeMode}
+          onLogout={() => setSignedOut(true)}
         />
-      </main>
-    </div>
+
+        <main className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-2 py-3 sm:px-3 lg:h-dvh lg:py-5">
+          {activeModule === 'payments' ? (
+            <PaymentListView
+              vouchers={paymentVouchers}
+              salesOrders={salesOrders}
+              shipments={shipments}
+              onSaveVoucher={handleSavePaymentVoucher}
+              onDeleteVoucher={handleDeletePaymentVoucher}
+            />
+          ) : activeModule === 'sales' ? (
+            <SalesOrderListView
+              orders={salesOrders}
+              paymentVouchers={paymentVouchers}
+              shipments={shipments}
+              onSaveOrder={handleSaveSalesOrder}
+            />
+          ) : null}
+          <ShipmentListView
+            isActive={activeModule === 'shipments'}
+            wasteEntryMode={wasteEntryMode}
+            shipments={shipments}
+            onSaveShipment={handleSaveShipment}
+          />
+        </main>
+      </div>
+    </LanguageProvider>
   );
 }
 

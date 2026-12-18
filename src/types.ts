@@ -40,6 +40,10 @@ export type ShipmentStatus = 'active' | 'inactive';
 
 export type WasteEntryMode = 'per-item' | 'total';
 
+export type ThemeMode = 'light' | 'dark';
+
+export type Language = 'vi' | 'en';
+
 export interface Shipment {
   id: string;
   voucherCode?: string;

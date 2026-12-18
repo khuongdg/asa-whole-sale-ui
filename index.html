@@ -10,8 +10,15 @@
       href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      try {
+        if (localStorage.getItem('asa.theme-mode') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch {}
+    </script>
   </head>
-  <body class="bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#EFF6FF] selection:text-[#1D4ED8]">
+  <body class="bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#EFF6FF] selection:text-[#1D4ED8] dark:bg-[#0B1120] dark:text-[#F1F5F9] dark:selection:bg-[#1E3A8A] dark:selection:text-[#DBEAFE]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

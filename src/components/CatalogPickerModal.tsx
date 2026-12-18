@@ -130,7 +130,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
               setCheckedProducts((previous) => ({ ...previous, [product.id]: true }));
             }
           }}
-          className="h-8 w-full min-w-0 rounded-md border border-[#E2E8F0] bg-white px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#3274B8] focus:outline-none focus:ring-1 focus:ring-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#F8FAFC]"
+          className="h-8 w-full min-w-0 rounded-md border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-2 text-[12.5px] text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] focus:border-[#3274B8] dark:focus:border-[#60A5FA] focus:outline-none focus:ring-1 focus:ring-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#F8FAFC] dark:disabled:bg-[#0F172A]"
         />
       );
     }
@@ -158,7 +158,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
           }));
           setCheckedProducts((previous) => ({ ...previous, [product.id]: true }));
         }}
-        className="erp-numeric h-8 w-full min-w-0 rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-1 focus:ring-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#F8FAFC]"
+        className="erp-numeric h-8 w-full min-w-0 rounded-md border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-2 text-right text-[13px] text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#3274B8] dark:focus:border-[#60A5FA] focus:outline-none focus:ring-1 focus:ring-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#F8FAFC] dark:disabled:bg-[#0F172A]"
       />
     );
   };
@@ -190,30 +190,30 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-x-0 top-0 z-50 flex h-dvh items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-x-0 top-0 z-50 flex h-dvh items-center justify-center overscroll-contain bg-[#0F172A]/40 dark:bg-black/65 p-2 backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
     >
       <div
-        className="animate-modal-in flex h-full max-h-full w-full max-w-[960px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-[86dvh] sm:max-h-[86dvh]"
+        className="animate-modal-in flex h-full max-h-full w-full max-w-[960px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] shadow-2xl sm:h-[86dvh] sm:max-h-[86dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC]/80 px-4 sm:px-5">
+        <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC]/80 dark:bg-[#1B263B]/80 px-4 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA]">
               <PackagePlus className="h-4 w-4" />
             </div>
-            <h3 className="truncate text-[14px] font-semibold text-[#0F172A] sm:text-[14.5px]">
+            <h3 className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] sm:text-[14.5px]">
               Chọn hàng hóa từ danh mục
             </h3>
-            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-2 py-0.5 text-[11px] font-medium text-[#475569] dark:text-[#CBD5E1]">
               {products.length} món
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#E2E8F0]/70 hover:text-[#0F172A]"
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] dark:text-[#94A3B8] transition-colors hover:bg-[#E2E8F0]/70 dark:hover:bg-[#24324B] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
             title="Đóng (Esc)"
           >
             <X className="h-4 w-4" />
@@ -221,7 +221,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
         </div>
 
         {/* Search Bar */}
-        <div className="flex shrink-0 items-center gap-2 border-b border-[#E2E8F0] bg-white px-3 py-3 sm:gap-2.5 sm:px-5">
+        <div className="flex shrink-0 items-center gap-2 border-b border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-3 py-3 sm:gap-2.5 sm:px-5">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
             <input
@@ -231,7 +231,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm mã hoặc tên hàng"
               aria-label="Tìm theo mã hoặc tên hàng hóa"
-              className="h-8.5 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] pl-8.5 pr-3 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+              className="h-8.5 w-full rounded-lg border border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC] dark:bg-[#1B263B] pl-8.5 pr-3 text-[13px] text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] transition-all focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:bg-white dark:focus:bg-[#131C2E] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
             />
           </div>
           <button
@@ -240,12 +240,12 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
             title={showSelectedOnly ? 'Nhấn để hiển thị tất cả mặt hàng' : 'Nhấn để lọc các mặt hàng đã chọn'}
             className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-2 py-1.5 text-[12px] transition-colors sm:px-3 ${
               showSelectedOnly
-                ? 'border-[#2563EB] bg-[#EFF6FF] font-medium text-[#1D4ED8]'
-                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:bg-[#F1F5F9]'
+                ? 'border-[#2563EB] bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 font-medium text-[#1D4ED8] dark:text-[#93C5FD]'
+                : 'border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC] dark:bg-[#1B263B] text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#24324B]'
             }`}
           >
             Đã chọn:{' '}
-            <span className="erp-numeric font-semibold text-[#2563EB]">
+            <span className="erp-numeric font-semibold text-[#2563EB] dark:text-[#60A5FA]">
               {selectedCount}
             </span>
             <span className="sr-only sm:not-sr-only"> mặt hàng</span>
@@ -255,9 +255,9 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
         {/* Table / Mobile Cards */}
         <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
           {/* Mobile Card List */}
-          <div className="divide-y divide-[#F1F5F9] md:hidden">
+          <div className="divide-y divide-[#F1F5F9] dark:divide-[#26334D] md:hidden">
             {filteredProducts.length === 0 ? (
-              <div className="px-4 py-10 text-center text-[13px] text-[#64748B]">
+              <div className="px-4 py-10 text-center text-[13px] text-[#64748B] dark:text-[#94A3B8]">
                 Không tìm thấy mặt hàng nào khớp với từ khóa "{search}"
               </div>
             ) : (
@@ -275,10 +275,10 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                     }}
                     className={`p-3 transition-colors ${
                       alreadyInTable
-                        ? 'bg-[#F8FAFC] opacity-60'
+                        ? 'bg-[#F8FAFC] dark:bg-[#1B263B] opacity-60'
                         : checked
-                        ? 'cursor-pointer bg-[#EFF6FF]/60'
-                        : 'cursor-pointer bg-white'
+                        ? 'cursor-pointer bg-[#EFF6FF]/60 dark:bg-[#1E3A8A]/25'
+                        : 'cursor-pointer bg-white dark:bg-[#131C2E]'
                     }`}
                   >
                     <label className="flex items-center gap-2 has-enabled:cursor-pointer">
@@ -289,29 +289,29 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                         onChange={() => toggleOne(product.id)}
                         className="h-4 w-4 shrink-0 rounded accent-[#2563EB]"
                       />
-                      <span className="erp-code shrink-0 whitespace-nowrap text-[12px] font-semibold text-[#1C3D7E]">
+                      <span className="erp-code shrink-0 whitespace-nowrap text-[12px] font-semibold text-[#1C3D7E] dark:text-[#93C5FD]">
                         {product.code}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#0F172A]" title={product.name}>
+                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9]" title={product.name}>
                         {product.name}
                       </span>
-                      <span className="shrink-0 text-[12px] text-[#64748B]">{product.unit}</span>
+                      <span className="shrink-0 text-[12px] text-[#64748B] dark:text-[#94A3B8]">{product.unit}</span>
                     </label>
                     <div className="mt-2 grid grid-cols-2 gap-2 pl-6">
-                      <label className="col-span-2 text-[11px] font-medium text-[#64748B]">
+                      <label className="col-span-2 text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
                         Mã user nhập
                         {renderInput(product, 'userCode', alreadyInTable)}
                       </label>
-                      <label className="text-[11px] font-medium text-[#64748B]">
+                      <label className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
                         Số lượng
                         {renderInput(product, 'quantity', alreadyInTable)}
                       </label>
-                      <label className="text-[11px] font-medium text-[#64748B]">
+                      <label className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
                         Giá nhập
                         {renderInput(product, 'importPrice', alreadyInTable)}
                       </label>
                       {!usesTotalWaste && (
-                        <label className="col-span-2 text-[11px] font-medium text-[#64748B]">
+                        <label className="col-span-2 text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8]">
                           Rác hủy
                           {renderInput(product, 'wasteQty', alreadyInTable)}
                         </label>
@@ -325,7 +325,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
 
           {/* Desktop Table */}
           <table className="hidden w-full border-collapse text-left md:table">
-            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC] dark:bg-[#1B263B] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
               <tr>
                 <th className="w-11 whitespace-nowrap px-3 py-2.5 text-center">
                   <input
@@ -348,12 +348,12 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                 {!usesTotalWaste && (<th className="w-28 whitespace-nowrap px-3 py-2.5 text-right">Rác hủy</th>)}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
+            <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#26334D] text-[13px]">
               {filteredProducts.length === 0 ? (
                 <tr>
                   <td
                     colSpan={usesTotalWaste ? 7 : 8}
-                    className="py-12 text-center text-[13px] text-[#64748B]"
+                    className="py-12 text-center text-[13px] text-[#64748B] dark:text-[#94A3B8]"
                   >
                     Không tìm thấy mặt hàng nào khớp với từ khóa "{search}"
                   </td>
@@ -373,10 +373,10 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                       }}
                       className={`transition-colors ${
                         alreadyInTable
-                          ? 'bg-[#F8FAFC] opacity-60'
+                          ? 'bg-[#F8FAFC] dark:bg-[#1B263B] opacity-60'
                           : checked
-                          ? 'cursor-pointer bg-[#EFF6FF]/60 hover:bg-[#EFF6FF]'
-                          : 'cursor-pointer bg-white hover:bg-[#F8FAFC]'
+                          ? 'cursor-pointer bg-[#EFF6FF]/60 dark:bg-[#1E3A8A]/25 hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/45'
+                          : 'cursor-pointer bg-white dark:bg-[#131C2E] hover:bg-[#F8FAFC] dark:hover:bg-[#24324B]'
                       }`}
                     >
                       <td className="px-3 py-1.5 text-center">
@@ -389,15 +389,15 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
                           className="mx-auto block h-3.5 w-3.5 cursor-pointer rounded accent-[#2563EB] disabled:cursor-not-allowed"
                         />
                       </td>
-                      <td className="erp-code whitespace-nowrap px-3 py-1.5 text-[12px] font-medium text-[#1C3D7E]">
+                      <td className="erp-code whitespace-nowrap px-3 py-1.5 text-[12px] font-medium text-[#1C3D7E] dark:text-[#93C5FD]">
                         {product.code}
                       </td>
                       <td className="px-3 py-1.5">
-                        <span className="font-medium text-[#0F172A]">
+                        <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                           {product.name}
                         </span>
                       </td>
-                      <td className="px-3 py-1.5 text-[#64748B]">{product.unit}</td>
+                      <td className="px-3 py-1.5 text-[#64748B] dark:text-[#94A3B8]">{product.unit}</td>
                       <td className="px-3 py-1.5">{renderInput(product, 'userCode', alreadyInTable)}</td>
                       <td className="px-3 py-1.5">{renderInput(product, 'quantity', alreadyInTable)}</td>
                       <td className="px-3 py-1.5">{renderInput(product, 'importPrice', alreadyInTable)}</td>
@@ -411,12 +411,12 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 sm:px-5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC] dark:bg-[#1B263B] px-4 py-2.5 sm:px-5">
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="h-8.5 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9]"
+              className="h-8.5 cursor-pointer rounded-lg border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-4 text-[13px] font-medium text-[#334155] dark:text-[#E2E8F0] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[#24324B]"
             >
               Đóng
             </button>
@@ -424,7 +424,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
               type="button"
               disabled={selectedCount === 0 && !(allowRemoveExisting && existingItems.length > 0)}
               onClick={handleConfirm}
-              className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#94A3B8]"
+              className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#94A3B8] dark:disabled:bg-[#334466]"
             >
               <Check className="h-3.5 w-3.5" />
               {allowRemoveExisting || selectedCount === 0 ? 'Xác nhận' : 'Xác nhận thêm'}

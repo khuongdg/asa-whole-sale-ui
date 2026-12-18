@@ -209,10 +209,10 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
             }));
             setSelectedKeys((previous) => new Set(previous).add(lot.lotKey));
           }}
-          className="erp-numeric h-8 w-full min-w-0 rounded-md border border-[#E2E8F0] bg-white px-2 text-right text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-1 focus:ring-[#3274B8]"
+          className="erp-numeric h-8 w-full min-w-0 rounded-md border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-2 text-right text-[13px] text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#3274B8] dark:focus:border-[#60A5FA] focus:outline-none focus:ring-1 focus:ring-[#3274B8]"
         />
         {invalid && (
-          <span className="mt-1 block text-right text-[11px] text-red-700">
+          <span className="mt-1 block text-right text-[11px] text-red-700 dark:text-[#FCA5A5]">
             Tối đa {formatNumber(getQuantityLimit(lot))} {getProductUnit(lot.productId)}
           </span>
         )}
@@ -244,30 +244,30 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-x-0 top-0 z-50 flex h-dvh items-center justify-center overscroll-contain bg-[#0F172A]/40 p-2 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-x-0 top-0 z-50 flex h-dvh items-center justify-center overscroll-contain bg-[#0F172A]/40 dark:bg-black/65 p-2 backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
     >
       <div
-        className="animate-modal-in flex h-full max-h-full w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl sm:h-[86dvh] sm:max-h-[86dvh]"
+        className="animate-modal-in flex h-full max-h-full w-full max-w-[1280px] flex-col overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] shadow-2xl sm:h-[86dvh] sm:max-h-[86dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC]/80 px-4 sm:px-5">
+        <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC]/80 dark:bg-[#1B263B]/80 px-4 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 text-[#2563EB] dark:text-[#60A5FA]">
               <PackageSearch className="h-4 w-4" />
             </div>
-            <h3 className="truncate text-[14px] font-semibold text-[#0F172A] sm:text-[14.5px]">
+            <h3 className="truncate text-[14px] font-semibold text-[#0F172A] dark:text-[#F1F5F9] sm:text-[14.5px]">
               Thêm hàng hóa từ Chuyến xe
             </h3>
-            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-2 py-0.5 text-[11px] font-medium text-[#475569] dark:text-[#CBD5E1]">
               {availableLots.length} lô hàng
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-[#E2E8F0]/70 hover:text-[#0F172A]"
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#64748B] dark:text-[#94A3B8] transition-colors hover:bg-[#E2E8F0]/70 dark:hover:bg-[#24324B] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
             title="Đóng (Esc)"
           >
             <X className="h-4 w-4" />
@@ -275,7 +275,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
         </div>
 
         {/* Search Bar */}
-        <div className="flex shrink-0 items-center gap-2 border-b border-[#E2E8F0] bg-white px-4 py-3 sm:px-5">
+        <div className="flex shrink-0 items-center gap-2 border-b border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-4 py-3 sm:px-5">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
             <input
@@ -285,7 +285,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Tìm theo mã chuyến xe, mã hàng, tên hàng hoặc nhà cung cấp"
               placeholder="Tìm lô hàng…"
-              className="h-8.5 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] pl-8.5 pr-3 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+              className="h-8.5 w-full rounded-lg border border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC] dark:bg-[#1B263B] pl-8.5 pr-3 text-[13px] text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] transition-all focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:bg-white dark:focus:bg-[#131C2E] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
             />
           </div>
           <button
@@ -298,12 +298,12 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
             }
             className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-2 py-1.5 text-[12px] transition-colors sm:px-3 ${
               showSelectedOnly
-                ? 'border-[#2563EB] bg-[#EFF6FF] font-medium text-[#1D4ED8]'
-                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:bg-[#F1F5F9]'
+                ? 'border-[#2563EB] bg-[#EFF6FF] dark:bg-[#1E3A8A]/35 font-medium text-[#1D4ED8] dark:text-[#93C5FD]'
+                : 'border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC] dark:bg-[#1B263B] text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#24324B]'
             }`}
           >
             Đã chọn:{' '}
-            <span className="erp-numeric font-semibold text-[#2563EB]">
+            <span className="erp-numeric font-semibold text-[#2563EB] dark:text-[#60A5FA]">
               {selectedLots.length}
             </span>{' '}
             <span className="sr-only sm:not-sr-only">mặt hàng</span>
@@ -313,9 +313,9 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
         {/* Table / Mobile Cards */}
         <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
           {/* Mobile Card List */}
-          <div className="divide-y divide-[#F1F5F9] md:hidden">
+          <div className="divide-y divide-[#F1F5F9] dark:divide-[#26334D] md:hidden">
             {filteredLots.length === 0 ? (
-              <div className="px-4 py-10 text-center text-[13px] text-[#64748B]">
+              <div className="px-4 py-10 text-center text-[13px] text-[#64748B] dark:text-[#94A3B8]">
                 Không tìm thấy lô hàng tồn nào phù hợp.
               </div>
             ) : (
@@ -329,8 +329,8 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                     }}
                     className={`cursor-pointer p-3 transition-colors ${
                       selectedKeys.has(lot.lotKey)
-                        ? 'bg-[#EFF6FF]/60'
-                        : 'bg-white'
+                        ? 'bg-[#EFF6FF]/60 dark:bg-[#1E3A8A]/25'
+                        : 'bg-white dark:bg-[#131C2E]'
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
@@ -343,31 +343,31 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-1 whitespace-nowrap">
-                          <span className="erp-code truncate text-[12px] font-semibold text-[#1C3D7E]" title={lot.shipmentCode}>
+                          <span className="erp-code truncate text-[12px] font-semibold text-[#1C3D7E] dark:text-[#93C5FD]" title={lot.shipmentCode}>
                             {lot.shipmentCode || '—'}
                           </span>
-                          <span className="erp-numeric shrink-0 text-[11px] text-[#64748B]">
+                          <span className="erp-numeric shrink-0 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                             · {formatDate(lot.shipmentDate) || '—'}
                           </span>
-                          <span className="erp-code shrink-0 text-[11px] text-[#475569]">
+                          <span className="erp-code shrink-0 text-[11px] text-[#475569] dark:text-[#CBD5E1]">
                             · {lot.productCode}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[13px] font-semibold text-[#0F172A]">
+                        <div className="mt-0.5 text-[13px] font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           {lot.productName}
                         </div>
-                        <div className="wrap-anywhere text-[11.5px] text-[#64748B]">
+                        <div className="wrap-anywhere text-[11.5px] text-[#64748B] dark:text-[#94A3B8]">
                           {lot.supplierName}
                         </div>
                       </div>
                     </div>
 
-                    <div className="erp-numeric mt-2 pl-6 text-[12px] text-[#64748B]">
-                      SL tồn: <span className="font-semibold text-[#0F172A]">{lot.remainingQty === null ? '—' : `${formatNumber(lot.remainingQty)} ${getProductUnit(lot.productId)}`}</span>
+                    <div className="erp-numeric mt-2 pl-6 text-[12px] text-[#64748B] dark:text-[#94A3B8]">
+                      SL tồn: <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{lot.remainingQty === null ? '—' : `${formatNumber(lot.remainingQty)} ${getProductUnit(lot.productId)}`}</span>
                     </div>
                     <div className="mt-2 grid grid-cols-2 gap-2 pl-6">
-                      <label className="text-[11px] text-[#64748B]">Số lượng{renderInput(lot, 'quantity')}</label>
-                      <label className="text-[11px] text-[#64748B]">Đơn giá{renderInput(lot, 'unitPrice')}</label>
+                      <label className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Số lượng{renderInput(lot, 'quantity')}</label>
+                      <label className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Đơn giá{renderInput(lot, 'unitPrice')}</label>
                     </div>
                   </div>
                 );
@@ -377,7 +377,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
 
           {/* Desktop Table */}
           <table className="hidden w-full min-w-[740px] border-collapse text-left md:table">
-            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC] dark:bg-[#1B263B] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
               <tr>
                 <th className="w-11 whitespace-nowrap px-3 py-2.5 text-center">
                   <input
@@ -408,12 +408,12 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                 <th className="w-36 whitespace-nowrap px-3 py-2.5 text-right">Đơn giá</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F5F9] text-[13px]">
+            <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#26334D] text-[13px]">
               {filteredLots.length === 0 ? (
                 <tr>
                   <td
                     colSpan={9}
-                    className="py-12 text-center text-[13px] text-[#64748B]"
+                    className="py-12 text-center text-[13px] text-[#64748B] dark:text-[#94A3B8]"
                   >
                     Không tìm thấy lô hàng tồn nào phù hợp.
                   </td>
@@ -429,8 +429,8 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                       }}
                       className={`cursor-pointer transition-colors ${
                         selectedKeys.has(lot.lotKey)
-                          ? 'bg-[#EFF6FF]/60 hover:bg-[#EFF6FF]'
-                          : 'bg-white hover:bg-[#F8FAFC]'
+                          ? 'bg-[#EFF6FF]/60 dark:bg-[#1E3A8A]/25 hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/45'
+                          : 'bg-white dark:bg-[#131C2E] hover:bg-[#F8FAFC] dark:hover:bg-[#24324B]'
                       }`}
                     >
                       <td className="px-3 py-2 text-center">
@@ -442,29 +442,29 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
                           className="h-3.5 w-3.5 cursor-pointer rounded accent-[#2563EB]"
                         />
                       </td>
-                      <td className="erp-code whitespace-nowrap px-3 py-2 text-[12.5px] font-semibold text-[#1C3D7E]">
+                      <td className="erp-code whitespace-nowrap px-3 py-2 text-[12.5px] font-semibold text-[#1C3D7E] dark:text-[#93C5FD]">
                         {lot.shipmentCode || '—'}
-                        <div className="erp-numeric mt-0.5 text-[11px] font-normal text-[#64748B]">
+                        <div className="erp-numeric mt-0.5 text-[11px] font-normal text-[#64748B] dark:text-[#94A3B8]">
                           {formatDate(lot.shipmentDate) || '—'}
                         </div>
                       </td>
-                      <td className="min-w-[160px] px-3 py-2 text-[#334155]">
+                      <td className="min-w-[160px] px-3 py-2 text-[#334155] dark:text-[#E2E8F0]">
                         {lot.supplierName}
                       </td>
-                      <td className="erp-code whitespace-nowrap px-3 py-2 text-[12px] text-[#475569]">
+                      <td className="erp-code whitespace-nowrap px-3 py-2 text-[12px] text-[#475569] dark:text-[#CBD5E1]">
                         {lot.productCode}
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-medium text-[#0F172A]">
+                          <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                             {lot.productName}
                           </span>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-center text-[#475569]">
+                      <td className="whitespace-nowrap px-3 py-2 text-center text-[#475569] dark:text-[#CBD5E1]">
                         {getProductUnit(lot.productId)}
                       </td>
-                      <td className="erp-numeric whitespace-nowrap px-3 py-2 text-right font-semibold text-[#0F172A]">
+                      <td className="erp-numeric whitespace-nowrap px-3 py-2 text-right font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         {lot.remainingQty === null ? '—' : formatNumber(lot.remainingQty)}
                       </td>
                       <td className="px-3 py-2">{renderInput(lot, 'quantity')}</td>
@@ -478,13 +478,13 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 sm:px-5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#E2E8F0] dark:border-[#26334D] bg-[#F8FAFC] dark:bg-[#1B263B] px-4 py-2.5 sm:px-5">
           {hasStockError ? (
-            <span role="status" className="text-[12px] text-red-700">
+            <span role="status" className="text-[12px] text-red-700 dark:text-[#FCA5A5]">
               Có lô hàng nhập số lượng vượt tồn.
             </span>
           ) : (
-            <span className="hidden text-[12px] text-[#64748B] sm:inline">
+            <span className="hidden text-[12px] text-[#64748B] dark:text-[#94A3B8] sm:inline">
               Nhập số lượng và đơn giá cho các lô cần thêm.
             </span>
           )}
@@ -492,7 +492,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="h-8.5 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9]"
+              className="h-8.5 cursor-pointer rounded-lg border border-[#E2E8F0] dark:border-[#26334D] bg-white dark:bg-[#131C2E] px-4 text-[13px] font-medium text-[#334155] dark:text-[#E2E8F0] transition-colors hover:bg-[#F1F5F9] dark:hover:bg-[#24324B]"
             >
               Đóng
             </button>
@@ -500,7 +500,7 @@ export const ShipmentLotPickerModal: React.FC<ShipmentLotPickerModalProps> = ({
               type="button"
               disabled={hasStockError || (selectedLots.length === 0 && existingItemsInOrder.length === 0)}
               onClick={handleConfirm}
-              className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-[#94A3B8]"
+              className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:bg-[#94A3B8] dark:disabled:bg-[#334466]"
             >
               <Check className="h-3.5 w-3.5" />
               Xác nhận ({selectedLots.length})
