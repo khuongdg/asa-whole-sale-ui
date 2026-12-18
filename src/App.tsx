@@ -284,7 +284,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] lg:grid lg:grid-cols-[216px_minmax(0,1fr)]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A] lg:grid lg:grid-cols-[216px_minmax(0,1fr)]">
       {/* Toast Notification */}
       {toast && (
         <div className="animate-modal-in fixed right-5 top-4 z-50 flex items-center gap-2 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-[13px] font-medium text-[#047857] shadow-lg">
@@ -301,7 +301,7 @@ export function App() {
         onLogout={() => setSignedOut(true)}
       />
 
-      <main className="w-full min-w-0 px-2 py-5 sm:px-3">
+      <main className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-2 py-3 sm:px-3 lg:h-dvh lg:py-5">
         {activeModule === 'payments' ? (
           <PaymentListView
             vouchers={paymentVouchers}

@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
   Plus,
   Trash2,
   Truck,
@@ -19,6 +21,7 @@ import {
 import { getProductUnit } from '../utils/productUnits';
 import {
   calcShipmentTotals,
+  formatDate,
   formatNumber,
   generateShipmentCode,
 } from '../utils/format';
@@ -82,6 +85,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isExpensePickerOpen, setIsExpensePickerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<(typeof shipmentTabs)[number]['id']>('items');
+  const [isGeneralInfoOpen, setIsGeneralInfoOpen] = useState(true);
   const tabId = useId();
 
   const isReadOnly = mode === 'view';
@@ -119,7 +123,9 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       }
       setItems(loadedItems);
       setExpenses(shipment.expenses.map((ex) => ({ ...ex })));
+      setIsGeneralInfoOpen(false);
     } else {
+      setIsGeneralInfoOpen(true);
       setSupplierId(SUPPLIERS[0]?.id ?? '');
       setVoucherCode('');
       setLicensePlate('');
@@ -398,11 +404,48 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
 
           <div className="flex min-h-0 flex-1 flex-col bg-white">
             <section className="shrink-0 border-b border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-2 sm:px-6 sm:py-4">
-              <h3 className="mb-1.5 text-[12.5px] font-bold uppercase sm:mb-3 tracking-wider text-[#0F172A]">
-                Thông tin chung
-              </h3>
+              <button
+                type="button"
+                onClick={() => setIsGeneralInfoOpen((prev) => !prev)}
+                aria-expanded={isGeneralInfoOpen}
+                className="flex w-full items-center justify-between gap-2 text-left md:pointer-events-none"
+              >
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-[12.5px] font-bold uppercase tracking-wider text-[#0F172A]">
+                    Thông tin chung
+                  </h3>
+                  {!isGeneralInfoOpen && (
+                    <p className="mt-0.5 truncate text-[12px] font-medium text-[#475569] md:hidden">
+                      {[
+                        SUPPLIERS.find((s) => s.id === supplierId)?.name || 'Chưa chọn NCC',
+                        receivedDate ? formatDate(receivedDate) : '',
+                        licensePlate || code || '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569] md:hidden">
+                  {isGeneralInfoOpen ? (
+                    <>
+                      Thu gọn
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      Mở rộng
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </>
+                  )}
+                </span>
+              </button>
 
-              <div className="grid grid-cols-2 gap-x-3.5 gap-y-2 md:grid-cols-12 md:gap-3.5">
+              <div
+                className={`mt-2 grid-cols-2 gap-x-3.5 gap-y-2 md:mt-3 md:grid md:grid-cols-12 md:gap-3.5 ${
+                  isGeneralInfoOpen ? 'grid' : 'hidden'
+                }`}
+              >
                 <div className="col-span-2 min-w-0 md:col-span-2">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Mã phiếu

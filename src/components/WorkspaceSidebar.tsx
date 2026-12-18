@@ -35,7 +35,7 @@ export function WorkspaceSidebar({ activeModule, onSelectModule, wasteEntryMode,
   return (
     <>
       {/* Mobile Top Bar */}
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-[#E2E8F0] bg-white px-3 py-2 lg:hidden">
+      <div className="z-20 flex shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-white px-3 py-2 lg:hidden">
         <div className="flex items-center gap-2">
           <button
             ref={menuButton}

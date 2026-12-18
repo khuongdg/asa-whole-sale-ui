@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
   Plus,
   Receipt,
   Trash2,
@@ -80,6 +82,7 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
 
   const tabId = useId();
   const [activeTab, setActiveTab] = useState<(typeof detailTabs)[number]['id']>('items');
+  const [isGeneralInfoOpen, setIsGeneralInfoOpen] = useState(true);
   const hasSavedOrder = mode !== 'create' && Boolean(order);
 
   const paymentHistory = useMemo(() => {
@@ -121,7 +124,9 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
       setCode(order.code);
       setStatus(order.status);
       setItems(order.items.map((it) => ({ ...it })));
+      setIsGeneralInfoOpen(false);
     } else {
+      setIsGeneralInfoOpen(true);
       setCustomerId(CUSTOMERS[0]?.id ?? '');
       setSaleDate(new Date().toISOString().slice(0, 10));
       setCode('');
@@ -278,30 +283,30 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
 
   const summaryCards = (
     <>
-    <div className="flex flex-col items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] sm:text-[11px]">
+    <div className="flex min-w-0 flex-col items-center justify-between rounded-xl border border-[#E2E8F0] bg-white px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
+      <div className="whitespace-nowrap text-[9.5px] font-semibold uppercase tracking-normal text-[#64748B] sm:text-[11px] sm:tracking-wider">
         Tổng số lượng
       </div>
-      <div className="erp-numeric mt-0.5 text-[14.5px] font-bold text-[#0F172A] sm:text-[16px]">
+      <div className="erp-numeric mt-1 text-[13.5px] font-bold tracking-tight text-[#0F172A] sm:text-[17px]">
         {totals.totalQty.toLocaleString('vi-VN', { maximumFractionDigits: 6 })}
       </div>
     </div>
 
-    <div className="flex flex-col items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 px-3 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#1D4ED8] sm:text-[11px]">
+    <div className="flex min-w-0 flex-col items-center justify-between rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 px-2 py-2 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:px-4 sm:py-3">
+      <div className="whitespace-nowrap text-[9.5px] font-semibold uppercase tracking-normal text-[#1D4ED8] sm:text-[11px] sm:tracking-wider">
         Tổng tiền
       </div>
-      <div className="erp-numeric mt-0.5 text-[14.5px] font-bold tracking-tight text-[#2563EB] sm:text-[17px]">
+      <div className="erp-numeric mt-1 text-[13.5px] font-bold tracking-tight text-[#2563EB] sm:text-[17px]">
         {formatCurrency(totals.totalAmount)}
       </div>
     </div>
 
     {hasSavedOrder && (
-      <div className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-1.5 py-2 text-center shadow-xs sm:px-4 sm:py-3">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-[#047857] sm:text-[11px]">
+      <div className="flex min-w-0 flex-col items-center justify-between rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-2 text-center shadow-xs sm:px-4 sm:py-3">
+        <div className="whitespace-nowrap text-[9.5px] font-semibold uppercase tracking-normal text-[#047857] sm:text-[11px] sm:tracking-wider">
           Đã thanh toán
         </div>
-        <div className="erp-numeric mt-0.5 text-[13px] font-bold tracking-tight text-[#047857] sm:text-[17px]">
+        <div className="erp-numeric mt-1 text-[13.5px] font-bold tracking-tight text-[#047857] sm:text-[17px]">
           {formatCurrency(paidAmount)}
         </div>
       </div>
@@ -363,11 +368,47 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
           <div className="flex min-h-0 flex-1 flex-col bg-white">
             {/* PHẦN 1: THÔNG TIN CHUNG */}
             <section className="shrink-0 border-b border-[#E2E8F0] bg-[#F8FAFC]/70 px-4 py-2 sm:px-6 sm:py-4">
-              <h3 className="mb-3 text-[12.5px] font-bold uppercase tracking-wider text-[#0F172A]">
-                Thông tin chung
-              </h3>
+              <button
+                type="button"
+                onClick={() => setIsGeneralInfoOpen((prev) => !prev)}
+                aria-expanded={isGeneralInfoOpen}
+                className="flex w-full items-center justify-between gap-2 text-left md:pointer-events-none"
+              >
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-[12.5px] font-bold uppercase tracking-wider text-[#0F172A]">
+                    Thông tin chung
+                  </h3>
+                  {!isGeneralInfoOpen && (
+                    <p className="mt-0.5 truncate text-[12px] font-medium text-[#475569] md:hidden">
+                      {[
+                        CUSTOMERS.find((c) => c.id === customerId)?.name || 'Chưa chọn KH',
+                        saleDate ? formatDate(saleDate) : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569] md:hidden">
+                  {isGeneralInfoOpen ? (
+                    <>
+                      Thu gọn
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      Mở rộng
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </>
+                  )}
+                </span>
+              </button>
 
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-12 md:gap-3.5">
+              <div
+                className={`mt-2 grid-cols-1 gap-2 md:mt-3 md:grid md:grid-cols-12 md:gap-3.5 ${
+                  isGeneralInfoOpen ? 'grid' : 'hidden'
+                }`}
+              >
                 <div className="md:col-span-3">
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Mã phiếu

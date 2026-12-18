@@ -317,14 +317,14 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
   return (
     <>
       {/* Page Header */}
-      <div className="mb-4">
+      <div className="mb-3 shrink-0 sm:mb-4">
         <h1 className="text-[20px] font-semibold tracking-tight text-[#0F172A]">
           Quản lý Phiếu Thanh toán / Đặt cọc
         </h1>
       </div>
 
       {/* Action Bar */}
-      <div className="mb-3 flex items-center justify-start rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="mb-2.5 flex shrink-0 items-center justify-start rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:mb-3">
         <button
           type="button"
           onClick={openCreateModal}
@@ -338,7 +338,7 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
       {/* Filter Bar */}
       <form
         onSubmit={handleSearchSubmit}
-        className="mb-4 rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+        className="mb-3 shrink-0 rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:mb-4 sm:p-3.5"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="w-full min-w-0 sm:w-auto sm:flex-[1_1_11rem]">
@@ -431,7 +431,7 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
       </form>
 
       {/* Data Table + Mobile Cards + Pagination */}
-      <div className="overflow-hidden md:rounded-xl md:border md:border-[#E2E8F0] md:bg-white md:shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-1 md:flex md:flex-col md:overflow-hidden md:rounded-xl md:border md:border-[#E2E8F0] md:bg-white md:pb-0 md:shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         {/* Mobile Card List */}
         <div className="space-y-2.5 md:hidden">
           {paginatedVouchers.length === 0 ? (
@@ -513,7 +513,7 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
           )}
         </div>
 
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden min-h-0 flex-1 overflow-auto overscroll-contain md:block">
           <table className="w-full min-w-[860px] border-collapse text-left">
             <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
               <tr>
@@ -627,7 +627,7 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
         </div>
 
         {/* Centered Pagination Bar */}
-        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-[12px] text-[#64748B] shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:mt-0 md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:rounded-none md:border-0 md:border-t md:bg-[#F8FAFC]/80 md:px-4 md:text-[12.5px] md:shadow-none">
+        <div className="mt-2.5 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-[12px] text-[#64748B] shadow-[0_1px_2px_rgba(15,23,42,0.04)] md:mt-0 md:grid md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:rounded-none md:border-0 md:border-t md:bg-[#F8FAFC]/80 md:px-4 md:text-[12.5px] md:shadow-none">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 md:justify-self-start">
             <span>
               Hiển thị{' '}
