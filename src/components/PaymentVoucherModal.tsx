@@ -340,6 +340,7 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
     let docsSelectedTotal = 0;
     let selectedDocsCount = 0;
     let depositOffsetTotal = 0;
+    let depositsOnlyTotal = 0;
 
     allocations.forEach((al) => {
       if (!al.selected) return;
@@ -347,7 +348,11 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         selectedDocsCount += 1;
         docsSelectedTotal += Number(al.originalAmount || al.allocatedAmount) || 0;
       } else {
-        depositOffsetTotal += Math.abs(Number(al.allocatedAmount) || 0);
+        const amt = Math.abs(Number(al.allocatedAmount) || 0);
+        depositOffsetTotal += amt;
+        if (!al.id.startsWith('alloc-pt-')) {
+          depositsOnlyTotal += amt;
+        }
       }
     });
 
@@ -366,17 +371,10 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         ? Math.max(0, docsSelectedTotal - totalCovered)
         : 0;
 
-    const excessBase =
-      type === 'expense_payment' && selectedDocsCount === 0
-        ? roundsTotal
-        : docsSelectedTotal;
-
     const excessDeposit =
-      type === 'deposit'
+      type === 'deposit' || selectedDocsCount === 0
         ? 0
-        : depositOffsetTotal > excessBase
-          ? depositOffsetTotal - excessBase
-          : 0;
+        : Math.max(0, totalCovered - docsSelectedTotal);
 
     const actualCash =
       type === 'deposit'
@@ -385,11 +383,22 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
           ? docsSelectedTotal - totalCovered
           : roundsTotal - depositOffsetTotal;
 
+    const creditColTotal =
+      roundsTotal +
+      (type === 'expense_payment'
+        ? depositOffsetTotal - depositsOnlyTotal
+        : depositOffsetTotal);
+
+    const payableColTotal =
+      docsSelectedTotal + (type === 'expense_payment' ? depositsOnlyTotal : 0);
+
     return {
       docsSelectedTotal,
       selectedDocsCount,
       depositOffsetTotal,
       roundsTotal,
+      creditColTotal,
+      payableColTotal,
       shortfall,
       excessDeposit,
       actualCash,
@@ -775,20 +784,9 @@ export const PaymentVoucherModal: React.FC<PaymentVoucherModalProps> = ({
         </div>
       </div>
 
-      <div
-        className={`flex min-w-0 flex-col justify-center rounded-md border sm:rounded-xl px-1 py-0.5 sm:shadow-xs sm:px-4 sm:py-3 ${isExpense
-            ? 'border-[#FED7AA] bg-[#FFF7ED] text-[#C2410C]'
-            : isDeposit
-              ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
-              : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
-          }`}
-      >
+      <div className="flex min-w-0 flex-col justify-center rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-1 py-0.5 text-[#1D4ED8] sm:rounded-xl sm:px-4 sm:py-3 sm:shadow-xs">
         <div className="text-[10px] font-medium max-sm:font-semibold max-sm:uppercase max-sm:tracking-wide sm:text-[12px]">
-          {isExpense
-            ? 'Tổng tiền phải chi'
-            : isDeposit
-              ? 'Tổng tiền đặt cọc'
-              : 'Tổng tiền cần thanh toán'}
+          Tiền phải thanh toán
         </div>
         <div className="erp-numeric mt-0.5 break-words text-[13.5px] font-bold sm:text-[18px]">
           {formatCurrency(paymentSummary.actualCash)}
@@ -1095,6 +1093,8 @@ disabled={isReadOnly}
               {showAllocationGroups &&
                 allocationGroups.map(({ key, title, rows, noRows }) => {
                 const isDepositTable = key === 'deposits' || key === 'receipts';
+                const showInPayableColumn =
+                  !isDepositTable || (key === 'deposits' && isExpense);
                 const headingId = `payment-allocation-${key}`;
                 const emptyMessage = customerId
                   ? noRows
@@ -1195,12 +1195,12 @@ disabled={isReadOnly}
                                     Số Tiền
                                   </div>
                                   <div
-                                    className={`erp-numeric mt-1 text-[13px] font-semibold ${isDepositTable
+                                    className={`erp-numeric mt-1 text-[13px] font-semibold ${!showInPayableColumn
                                         ? 'text-[#2563EB]'
                                         : 'text-[#94A3B8]'
                                       }`}
                                   >
-                                    {isDepositTable
+                                    {!showInPayableColumn
                                       ? formatCurrency(Math.abs(al.originalAmount))
                                       : '-'}
                                   </div>
@@ -1209,13 +1209,13 @@ disabled={isReadOnly}
                                   <div className="mb-0.5 text-[10.5px] font-medium text-[#64748B]">
                                     Số Tiền Thanh Toán
                                   </div>
-                                  {isDepositTable ? (
+                                  {!showInPayableColumn ? (
                                     <div className="erp-numeric mt-1 text-[13px] font-medium text-[#94A3B8]">
                                       -
                                     </div>
                                   ) : (
                                     <div className="erp-numeric mt-1 text-[13px] font-semibold text-[#0F172A]">
-                                      {formatCurrency(al.originalAmount)}
+                                      {formatCurrency(Math.abs(al.originalAmount))}
                                     </div>
                                   )}
                                 </div>
@@ -1239,13 +1239,13 @@ disabled={isReadOnly}
                     <div>
                       <div className="text-[10px] font-medium text-[#64748B]">Số Tiền</div>
                       <div className="erp-numeric text-[13px] font-bold text-[#2563EB]">
-                        {formatCurrency(paymentSummary.roundsTotal + paymentSummary.depositOffsetTotal)}
+                        {formatCurrency(paymentSummary.creditColTotal)}
                       </div>
                     </div>
                     <div>
                       <div className="text-[10px] font-medium text-[#64748B]">Số Tiền Thanh Toán</div>
                       <div className="erp-numeric text-[13px] font-bold text-[#0F172A]">
-                        {formatCurrency(paymentSummary.docsSelectedTotal)}
+                        {formatCurrency(paymentSummary.payableColTotal)}
                       </div>
                     </div>
                   </div>
@@ -1287,19 +1287,7 @@ disabled={isReadOnly}
                           {idx + 1}
                         </td>
                         <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            {renderRoundName(r, idx)}
-                            {!isReadOnly && paymentRounds.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveRound(r.id)}
-                                className="rounded p-1 text-[#94A3B8] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
-                                title="Xóa đợt thanh toán"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </div>
+                          {renderRoundName(r, idx)}
                         </td>
                         <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] p-1">
                           <input
@@ -1338,7 +1326,20 @@ disabled={isReadOnly}
                         <td className="border-r border-[#F1F5F9] px-3 text-right text-[#94A3B8]">
                           -
                         </td>
-                        <td className="text-center text-[#94A3B8]">—</td>
+                        <td className="px-2 py-1.5 text-center text-[#94A3B8]">
+                          {!isReadOnly && paymentRounds.length > 1 ? (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveRound(r.id)}
+                              className="mx-auto inline-flex cursor-pointer items-center justify-center rounded p-1 text-[#94A3B8] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                              title="Xóa dòng"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
                       </tr>
                     ))}
                     {!isReadOnly && (
@@ -1352,6 +1353,8 @@ disabled={isReadOnly}
                   {showAllocationGroups &&
                 allocationGroups.map(({ key, title, rows, noRows }) => {
                     const isDepositTable = key === 'deposits' || key === 'receipts';
+                    const showInPayableColumn =
+                      !isDepositTable || (key === 'deposits' && isExpense);
                     const emptyMessage = customerId ? noRows : 'Chọn khách hàng để xem chứng từ.';
                     const groupSelectedTotal = rows
                       .filter((al) => al.selected)
@@ -1370,10 +1373,10 @@ disabled={isReadOnly}
                             {title} <span className="font-normal text-[#64748B]">({rows.length})</span>
                           </th>
                           <th className="erp-numeric px-3 py-2 text-right text-xs font-bold text-[#2563EB]">
-                            {isDepositTable && groupSelectedTotal > 0 ? formatCurrency(groupSelectedTotal) : ''}
+                            {!showInPayableColumn && groupSelectedTotal > 0 ? formatCurrency(groupSelectedTotal) : ''}
                           </th>
                           <th className="erp-numeric px-3 py-2 text-right text-xs font-bold text-[#0F172A]">
-                            {!isDepositTable && groupSelectedTotal > 0 ? formatCurrency(groupSelectedTotal) : ''}
+                            {showInPayableColumn && groupSelectedTotal > 0 ? formatCurrency(groupSelectedTotal) : ''}
                           </th>
                           <th />
                         </tr>
@@ -1430,23 +1433,23 @@ disabled={isReadOnly}
                                   {formatDate(al.refDate)}
                                 </td>
                                 <td
-                                  className={`erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-right font-medium ${isDepositTable
+                                  className={`erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-right font-medium ${!showInPayableColumn
                                       ? 'text-[#2563EB]'
                                       : 'text-[#94A3B8]'
                                     }`}
                                 >
-                                  {isDepositTable
+                                  {!showInPayableColumn
                                     ? formatCurrency(Math.abs(al.originalAmount))
                                     : '-'}
                                 </td>
                                 <td className="border-r border-[#F1F5F9] p-1">
-                                  {isDepositTable ? (
+                                  {!showInPayableColumn ? (
                                     <div className="erp-numeric px-2 py-1 text-right text-[13px] font-medium text-[#94A3B8]">
                                       -
                                     </div>
                                   ) : (
                                     <div className="erp-numeric px-2 py-1 text-right text-[13px] font-semibold text-[#0F172A]">
-                                      {formatCurrency(al.originalAmount)}
+                                      {formatCurrency(Math.abs(al.originalAmount))}
                                     </div>
                                   )}
                                 </td>
@@ -1476,10 +1479,10 @@ disabled={isReadOnly}
                         Tổng cộng
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right font-bold text-[#2563EB]">
-                        {formatCurrency(paymentSummary.roundsTotal + paymentSummary.depositOffsetTotal)}
+                        {formatCurrency(paymentSummary.creditColTotal)}
                       </td>
                       <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right font-bold text-[#0F172A]">
-                        {formatCurrency(paymentSummary.docsSelectedTotal)}
+                        {formatCurrency(paymentSummary.payableColTotal)}
                       </td>
                       <td />
                     </tr>
@@ -1532,7 +1535,7 @@ disabled={isReadOnly}
                   onClick={onClose}
                   className="h-9.5 flex-1 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:flex-initial sm:px-5"
                 >
-                  Hủy
+                  Đóng
                 </button>
                 <button
                   type="submit"

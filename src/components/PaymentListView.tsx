@@ -495,15 +495,9 @@ export const PaymentListView: React.FC<PaymentListViewProps> = ({
                       className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[12px] font-medium text-[#475569]"
                     >
                       {readOnly ? (
-                        <>
-                          <Eye className="h-3.5 w-3.5" />
-                          Xem
-                        </>
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
-                        <>
-                          <Pencil className="h-3.5 w-3.5" />
-                          Sửa
-                        </>
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                     </button>
                   </div>

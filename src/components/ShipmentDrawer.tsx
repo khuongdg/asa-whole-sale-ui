@@ -49,12 +49,12 @@ const STATUS_BADGE: Record<
   { label: string; className: string }
 > = {
   active: {
-    label: 'Hoạt động',
-    className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
+    label: 'Đang xử lý',
+    className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
   },
   inactive: {
-    label: 'Không hoạt động',
-    className: 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]',
+    label: 'Hoàn thành',
+    className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
   },
 };
 
@@ -78,7 +78,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
   const [code, setCode] = useState('');
   const [note, setNote] = useState('');
   const [receivedDate, setReceivedDate] = useState('');
-  const status = mode === 'create' ? 'active' : shipment?.status ?? 'active';
+  const [status, setStatus] = useState<ShipmentStatus>('active');
   const [items, setItems] = useState<ShipmentItem[]>([]);
   const [expenses, setExpenses] = useState<ShipmentExpense[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
@@ -105,7 +105,10 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       setLicensePlate(shipment.licensePlate);
       setCode(shipment.code);
       setReceivedDate(shipment.createdAt);
-      const loadedItems = shipment.items.map((it) => ({ ...it }));
+      const loadedItems = shipment.items.map((it) => ({
+        ...it,
+        userCode: it.userCode || it.code,
+      }));
       if (shipment.totalWasteQty && legacyWasteProduct) {
         const { id, code, name } = legacyWasteProduct;
         loadedItems.push({
@@ -123,8 +126,10 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       }
       setItems(loadedItems);
       setExpenses(shipment.expenses.map((ex) => ({ ...ex })));
+      setStatus(shipment.status);
       setIsGeneralInfoOpen(false);
     } else {
+      setStatus('active');
       setIsGeneralInfoOpen(true);
       setSupplierId(SUPPLIERS[0]?.id ?? '');
       setVoucherCode('');
@@ -138,7 +143,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
         {
           id: `exp-${Date.now()}`,
           name: 'Chi phí bốc xếp tại kho',
-          quantity: 1,
+          quantity: 0,
           unitPrice: 0,
         },
       ]);
@@ -250,8 +255,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitShipment = (nextStatus: ShipmentStatus) => {
     if (!supplierId) {
       setErrorMsg('Vui lòng chọn Nhà cung cấp.');
       return;
@@ -277,7 +281,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
       supplierId,
       supplierName: supplier?.name ?? 'Nhà cung cấp',
       createdAt: receivedDate,
-      status,
+      status: nextStatus,
       items,
       note: note.trim() || undefined,
       wasteEntryMode: usesTotalWaste ? 'total' : 'per-item',
@@ -287,6 +291,11 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
     };
 
     onSave(payload, mode === 'create');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitShipment(status);
   };
 
   const badge = STATUS_BADGE[status];
@@ -429,12 +438,10 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569] md:hidden">
                   {isGeneralInfoOpen ? (
                     <>
-                      Thu gọn
                       <ChevronUp className="h-3.5 w-3.5" />
                     </>
                   ) : (
                     <>
-                      Mở rộng
                       <ChevronDown className="h-3.5 w-3.5" />
                     </>
                   )}
@@ -442,11 +449,13 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
               </button>
 
               <div
-                className={`mt-2 grid-cols-2 gap-x-3.5 gap-y-2 md:mt-3 md:grid md:grid-cols-12 md:gap-3.5 ${
-                  isGeneralInfoOpen ? 'grid' : 'hidden'
-                }`}
+                className={`mt-2 grid-cols-2 gap-x-3.5 gap-y-2 md:mt-3 md:grid md:gap-3.5 ${
+                  mode === 'create'
+                    ? 'md:grid-cols-12'
+                    : 'md:grid-cols-[minmax(0,1.4fr)_minmax(0,2.6fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.3fr)_auto]'
+                } ${isGeneralInfoOpen ? 'grid' : 'hidden'}`}
               >
-                <div className="col-span-2 min-w-0 md:col-span-2">
+                <div className={`col-span-2 min-w-0 ${mode === 'create' ? 'md:col-span-2' : 'md:col-span-1'}`}>
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Mã phiếu
                   </label>
@@ -460,7 +469,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   />
                 </div>
 
-                <div className="col-span-2 min-w-0 md:col-span-4">
+                <div className={`col-span-2 min-w-0 ${mode === 'create' ? 'md:col-span-4' : 'md:col-span-1'}`}>
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Nhà cung cấp <span className="text-[#DC2626]">*</span>
                   </label>
@@ -478,7 +487,7 @@ export const ShipmentDrawer: React.FC<ShipmentDrawerProps> = ({
                   />
                 </div>
 
-                <div className="min-w-0 md:col-span-2">
+                <div className={`min-w-0 ${mode === 'create' ? 'md:col-span-2' : 'md:col-span-1'}`}>
                   <label className="block text-[12px] font-medium text-[#334155]">
                     Ngày nhập
                     <input
@@ -492,7 +501,7 @@ disabled={isReadOnly}
                   </label>
                 </div>
 
-                <div className="min-w-0 md:col-span-2">
+                <div className={`min-w-0 ${mode === 'create' ? 'md:col-span-2' : 'md:col-span-1'}`}>
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Mã chuyến xe
                   </label>
@@ -507,7 +516,7 @@ disabled={isReadOnly}
                   />
                 </div>
 
-                <div className="col-span-2 md:col-span-2">
+                <div className={`min-w-0 ${mode === 'create' ? 'col-span-2 md:col-span-2' : 'md:col-span-1'}`}>
                   <label className="mb-1.5 block text-[12px] font-medium text-[#334155]">
                     Biển số xe
                   </label>
@@ -523,6 +532,47 @@ disabled={isReadOnly}
                     className="erp-code h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] font-medium uppercase text-[#0F172A] shadow-2xs placeholder:font-sans placeholder:normal-case placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:bg-[#F8FAFC] read-only:text-[#334155] read-only:focus:ring-0"
                   />
                 </div>
+
+                {mode !== 'create' && (
+                  <div className="min-w-0 md:col-span-1">
+                    <span className="mb-1.5 block text-[12px] font-medium text-[#334155]">
+                      Xác nhận chuyến xe
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={status === 'inactive'}
+                      disabled={isReadOnly}
+                      onClick={() =>
+                        setStatus((prev) =>
+                          prev === 'inactive' ? 'active' : 'inactive'
+                        )
+                      }
+                      className={`flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed ${
+                        status === 'inactive'
+                          ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                          : 'border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      <span
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                          status === 'inactive' ? 'bg-[#059669]' : 'bg-[#CBD5E1]'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                            status === 'inactive'
+                              ? 'translate-x-4.5'
+                              : 'translate-x-1'
+                          }`}
+                        />
+                      </span>
+                      <span className="whitespace-nowrap">
+                        Hoàn thành
+                      </span>
+                    </button>
+                  </div>
+                )}
               </div>
             </section>
 
@@ -595,11 +645,9 @@ disabled={isReadOnly}
                   emptyGoodsArea
                 ) : (
                   items.map((item) => {
-                    const totalQty =
-                      (Number(item.quantity) || 0) +
-                      (Number(item.wasteQty) || 0);
                     const lineAmount =
-                      totalQty * (Number(item.importPrice) || 0);
+                      (Number(item.quantity) || 0) *
+                      (Number(item.importPrice) || 0);
 
                     return (
                       <div
@@ -795,11 +843,9 @@ disabled={isReadOnly}
                       </tr>
                     ) : (
                       items.map((item, idx) => {
-                        const totalQty =
-                          (Number(item.quantity) || 0) +
-                          (Number(item.wasteQty) || 0);
                         const lineAmount =
-                          totalQty * (Number(item.importPrice) || 0);
+                          (Number(item.quantity) || 0) *
+                          (Number(item.importPrice) || 0);
 
                         return (
                           <tr
@@ -836,7 +882,7 @@ disabled={isReadOnly}
                                   )
                                 }
                                 placeholder={isReadOnly ? '-' : 'Mã nội bộ...'}
-                                className="erp-code h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12px] text-[#0F172A] placeholder:font-sans placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent read-only:focus:border-transparent read-only:focus:ring-0"
+                                className="erp-code h-7 w-full rounded-md border border-[#E2E8F0] bg-white px-2 text-[12px] text-[#0F172A] placeholder:font-sans placeholder:text-[#94A3B8] transition-all focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:border-transparent read-only:bg-transparent read-only:focus:ring-0"
                               />
                             </td>
                             <td className="border-r border-[#F1F5F9] p-1">
@@ -1222,22 +1268,22 @@ disabled={isReadOnly}
             </section>
           </div>
 
-          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4">
+          <div className="flex shrink-0 flex-col gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 sm:flex-row sm:items-end sm:gap-3 sm:px-6 sm:py-3">
             {(!isReadOnly || note) && (
-              <label className="block text-[12px] font-medium text-[#334155]">
+              <label className="block min-w-0 flex-1 text-[11.5px] font-medium text-[#334155]">
                 Ghi chú
-                <textarea
-                  rows={2}
+                <input
+                  type="text"
                   value={note}
                   readOnly={isReadOnly}
-disabled={isReadOnly}
+                  disabled={isReadOnly}
                   onChange={(event) => setNote(event.target.value)}
                   placeholder="Nhập ghi chú chuyến xe"
-                  className="mt-1 block w-full resize-none rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"
+                  className="mt-1 block h-9.5 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] font-normal text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"
                 />
               </label>
             )}
-            <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
+            <div className="flex shrink-0 items-center justify-end gap-2 sm:ml-auto sm:gap-2.5">
               {isReadOnly ? (
                 <button
                   type="button"
@@ -1253,7 +1299,7 @@ disabled={isReadOnly}
                     onClick={onClose}
                     className="h-9.5 flex-1 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:flex-initial sm:px-5"
                   >
-                    Hủy
+                    Đóng
                   </button>
                   <button
                     type="submit"

@@ -17,12 +17,12 @@ const STATUS_LABEL: Record<
   { text: string; className: string }
 > = {
   active: {
-    text: 'Hoạt động',
-    className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
+    text: 'Đang xử lý',
+    className: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
   },
   inactive: {
-    text: 'Không hoạt động',
-    className: 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]',
+    text: 'Hoàn thành',
+    className: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]',
   },
 };
 
@@ -297,8 +297,10 @@ export function ShipmentListView({ isActive, shipments, onSaveShipment, wasteEnt
                       className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[12px] font-medium text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
                       aria-label={shipment.status === 'inactive' ? 'Xem chi tiết' : 'Chỉnh sửa'}
                     >
-                      {shipment.status === 'inactive' ? <Eye className="h-3.5 w-3.5" aria-hidden="true" /> : (
-                        <><Pencil className="h-3.5 w-3.5" /> Sửa</>
+                      {shipment.status === 'inactive' ? (
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                     </button>
                   </div>

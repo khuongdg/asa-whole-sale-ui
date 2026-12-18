@@ -103,7 +103,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
   const getInputs = (product: CatalogProduct): ItemInputs => {
     const existing = existingItems.find((item) => item.productId === product.id);
     return draftInputs[product.id] ?? {
-      userCode: existing?.userCode ?? '',
+      userCode: existing?.userCode || product.code,
       quantity: existing?.quantity ?? 0,
       importPrice: existing?.importPrice ?? product.defaultPrice,
       wasteQty: existing?.wasteQty ?? 0,
@@ -418,7 +418,7 @@ export const CatalogPickerModal: React.FC<CatalogPickerModalProps> = ({
               onClick={onClose}
               className="h-8.5 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9]"
             >
-              Hủy
+              Đóng
             </button>
             <button
               type="button"

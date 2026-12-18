@@ -352,9 +352,7 @@ export const SalesOrderListView: React.FC<SalesOrderListViewProps> = ({
                       effectiveStatus === 'cancelled' ? (
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                       ) : (
-                        <>
-                          <Pencil className="h-3.5 w-3.5" /> Sửa
-                        </>
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                     </button>
                   </div>

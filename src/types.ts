@@ -76,6 +76,7 @@ export interface SalesOrderItem {
   productName: string;
   quantity: number;
   unitPrice: number;
+  note?: string;
 }
 
 export interface SalesOrder {

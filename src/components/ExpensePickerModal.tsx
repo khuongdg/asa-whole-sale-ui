@@ -13,7 +13,7 @@ interface ExpensePickerModalProps {
 const createEmptyExpenseRow = (): ShipmentExpense => ({
   id: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
   name: '',
-  quantity: 1,
+  quantity: 0,
   unitPrice: 0,
   note: '',
 });
@@ -101,25 +101,25 @@ export const ExpensePickerModal: React.FC<ExpensePickerModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC]/80 px-4 sm:px-5">
+        <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC]/80 px-3.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
               <Receipt className="h-4 w-4" />
             </div>
-            <h3 className="truncate text-[14px] font-semibold text-[#0F172A] sm:text-[14.5px]">
+            <h3 className="truncate text-[13.5px] font-semibold text-[#0F172A] sm:text-[14.5px]">
               Thêm chi phí chuyến xe
             </h3>
-            <span className="shrink-0 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+            <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569] sm:inline-flex">
               {rows.length} dòng
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleAddRow}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-3 text-[12px] font-semibold text-[#3274B8] transition-colors hover:bg-[#3274B8] hover:text-white"
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-[#3274B8] bg-[#EFF6FF] px-2.5 text-[11.5px] font-semibold text-[#3274B8] transition-colors hover:bg-[#3274B8] hover:text-white sm:px-3 sm:text-[12px]"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 shrink-0" />
               Thêm dòng
             </button>
             <button
@@ -201,7 +201,7 @@ export const ExpensePickerModal: React.FC<ExpensePickerModalProps> = ({
                       <div className="text-[11px] font-medium text-[#64748B]">
                         Thành tiền
                       </div>
-                      <div className="erp-numeric mt-2 text-[13px] font-semibold text-[#0F172A]">
+                      <div className="erp-numeric mt-0.5 flex h-8 items-center justify-end text-[13px] font-semibold text-[#0F172A]">
                         {formatNumber(lineTotal)}
                       </div>
                     </div>
@@ -333,30 +333,36 @@ export const ExpensePickerModal: React.FC<ExpensePickerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 sm:px-5">
-          <div className="text-[12.5px] text-[#475569]">
-            Tổng chi phí thêm:{' '}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 sm:px-5">
+          <div className="min-w-0 truncate text-[12px] text-[#475569] sm:text-[12.5px]">
+            <span className="sm:hidden">Tổng: </span>
+            <span className="hidden sm:inline">Tổng chi phí thêm: </span>
             <span className="erp-numeric font-bold text-[#0F172A]">
               {formatNumber(totalAmount)}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="h-8.5 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9]"
+              className="h-8.5 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:px-4 sm:text-[13px]"
             >
-              Hủy
+              Đóng
             </button>
             <button
               type="button"
               disabled={validRows.length === 0}
               onClick={handleConfirm}
-              className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-[#357ABC] px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#94A3B8]"
+              className="flex h-8.5 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg bg-[#357ABC] px-3 text-[12.5px] font-semibold text-white shadow-xs transition-all hover:bg-[#3274B8] disabled:cursor-not-allowed disabled:bg-[#94A3B8] sm:gap-1.5 sm:px-4 sm:text-[13px]"
             >
-              <Check className="h-3.5 w-3.5" />
-              Xác nhận thêm
-              {validRows.length > 0 && ` (${validRows.length}) chi phí`}
+              <Check className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">
+                Xác nhận{validRows.length > 0 ? ` (${validRows.length})` : ''}
+              </span>
+              <span className="hidden sm:inline">
+                Xác nhận thêm
+                {validRows.length > 0 && ` (${validRows.length}) chi phí`}
+              </span>
             </button>
           </div>
         </div>

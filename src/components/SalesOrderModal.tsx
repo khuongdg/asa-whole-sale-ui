@@ -162,9 +162,15 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
 
   const updateItemField = (
     id: string,
-    field: 'quantity' | 'unitPrice',
+    field: 'quantity' | 'unitPrice' | 'note',
     rawValue: string
   ) => {
+    if (field === 'note') {
+      setItems((prev) =>
+        prev.map((it) => (it.id === id ? { ...it, note: rawValue } : it))
+      );
+      return;
+    }
     const num = Math.max(0, Number(rawValue) || 0);
     setItems((prev) =>
       prev.map((it) => (it.id === id ? { ...it, [field]: num } : it))
@@ -175,10 +181,20 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
     setItems((prev) => prev.filter((it) => it.id !== id));
   };
 
-  const getShipmentSupplierLabel = (item: SalesOrderItem) => {
+  const getShipmentSupplierInfo = (item: SalesOrderItem) => {
     const shipment = shipments.find((entry) => entry.id === item.shipmentId);
-    if (!shipment?.supplierName) return item.supplierLabel;
-    return [shipment.code, shipment.supplierName].filter(Boolean).join(' / ');
+    if (shipment) {
+      return {
+        supplierName: shipment.supplierName || item.supplierLabel,
+        shipmentCode: shipment.code || item.shipmentCode,
+      };
+    }
+    const parts = item.supplierLabel.split(' / ');
+    return {
+      supplierName:
+        parts.length > 1 ? parts.slice(1).join(' / ') : item.supplierLabel,
+      shipmentCode: item.shipmentCode || (parts.length > 1 ? parts[0] : ''),
+    };
   };
 
   const getRemainingStock = (item: SalesOrderItem) => {
@@ -392,12 +408,10 @@ export const SalesOrderModal: React.FC<SalesOrderModalProps> = ({
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#475569] md:hidden">
                   {isGeneralInfoOpen ? (
                     <>
-                      Thu gọn
                       <ChevronUp className="h-3.5 w-3.5" />
                     </>
                   ) : (
                     <>
-                      Mở rộng
                       <ChevronDown className="h-3.5 w-3.5" />
                     </>
                   )}
@@ -527,9 +541,16 @@ disabled={isReadOnly}
                               <span className="erp-code text-[12px] font-semibold text-[#2563EB]">
                                 {item.productCode}
                               </span>
-                              <span className="min-w-0 wrap-anywhere rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 text-[11px] font-medium text-[#334155]">
-                                {getShipmentSupplierLabel(item)}
-                              </span>
+                            </div>
+                            <div className="mt-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[11.5px]">
+                              <div className="font-medium text-[#334155]">
+                                {getShipmentSupplierInfo(item).supplierName}
+                              </div>
+                              {getShipmentSupplierInfo(item).shipmentCode && (
+                                <div className="erp-code text-[11px] font-medium text-[#64748B]">
+                                  {getShipmentSupplierInfo(item).shipmentCode}
+                                </div>
+                              )}
                             </div>
                             <div className="mt-1 text-[13px] font-semibold text-[#0F172A]">
                               {item.productName}
@@ -602,6 +623,17 @@ disabled={isReadOnly}
                             {formatCurrency(lineAmount)}
                           </span>
                         </div>
+                        <input
+                          type="text"
+                          readOnly={isReadOnly}
+                          disabled={isReadOnly}
+                          value={item.note ?? ''}
+                          onChange={(e) =>
+                            updateItemField(item.id, 'note', e.target.value)
+                          }
+                          placeholder={isReadOnly ? '-' : 'Ghi chú...'}
+                          className="mt-2 h-8 w-full rounded-md border border-[#E2E8F0] bg-[#F8FAFC]/60 px-2.5 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:bg-white focus:outline-none read-only:bg-[#F8FAFC]"
+                        />
                       </div>
                     );
                   })
@@ -616,29 +648,29 @@ disabled={isReadOnly}
                       <th className="w-12 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-center">
                         STT
                       </th>
-                      <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
-                        Mã hàng
-                      </th>
-                      <th className="w-44 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
+                      <th className="w-52 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
                         Tên hàng
                       </th>
                       <th className="w-20 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-center">
                         Đơn vị
                       </th>
-                      <th className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
-                        Chuyến xe / Chủ hàng
+                      <th className="min-w-[240px] whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
+                        Chủ hàng / Chuyến xe
                       </th>
-                      <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
+                      <th className="w-20 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         SL tồn
                       </th>
-                      <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
+                      <th className="w-28 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Số lượng
                       </th>
-                      <th className="w-36 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
+                      <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Đơn giá
                       </th>
-                      <th className="w-40 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
+                      <th className="w-32 whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5 text-right">
                         Thành tiền
+                      </th>
+                      <th className="min-w-[140px] whitespace-nowrap border-r border-[#F1F5F9] px-3 py-2.5">
+                        Ghi chú
                       </th>
                       {!isReadOnly && (
                         <th className="w-12 whitespace-nowrap px-2 py-2.5 text-center">
@@ -671,19 +703,26 @@ disabled={isReadOnly}
                             <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-center text-[12.5px] text-[#64748B]">
                               {idx + 1}
                             </td>
-                            <td className="erp-code whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-[12px] font-medium text-[#475569]">
-                              {item.productCode}
-                            </td>
-                            <td className="border-r border-[#F1F5F9] px-3 py-1.5 font-medium text-[#0F172A]">
-                              {item.productName}
+                            <td className="border-r border-[#F1F5F9] px-3 py-1.5">
+                              <div className="font-medium text-[#0F172A]">
+                                {item.productName}
+                              </div>
+                              <div className="erp-code mt-0.5 text-[11.5px] font-medium text-[#64748B]">
+                                {item.productCode}
+                              </div>
                             </td>
                             <td className="whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-center text-[#475569]">
                               {getProductUnit(item.productId)}
                             </td>
                             <td className="border-r border-[#F1F5F9] px-3 py-1.5">
-                              <span className="inline-block whitespace-nowrap rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[12px] font-medium text-[#334155]">
-                                {getShipmentSupplierLabel(item)}
-                              </span>
+                              <div className="font-medium text-[#0F172A]">
+                                {getShipmentSupplierInfo(item).supplierName}
+                              </div>
+                              {getShipmentSupplierInfo(item).shipmentCode && (
+                                <div className="erp-code mt-0.5 text-[11.5px] font-medium text-[#64748B]">
+                                  {getShipmentSupplierInfo(item).shipmentCode}
+                                </div>
+                              )}
                             </td>
                             <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-right text-[#475569]">
                               {remainingStock === null ? '—' : formatNumber(remainingStock)}
@@ -727,6 +766,19 @@ disabled={isReadOnly}
                             </td>
                             <td className="erp-numeric whitespace-nowrap border-r border-[#F1F5F9] px-3 py-1.5 text-right font-semibold text-[#0F172A]">
                               {formatCurrency(lineAmount)}
+                            </td>
+                            <td className="border-r border-[#F1F5F9] p-1">
+                              <input
+                                type="text"
+                                readOnly={isReadOnly}
+                                disabled={isReadOnly}
+                                value={item.note ?? ''}
+                                onChange={(e) =>
+                                  updateItemField(item.id, 'note', e.target.value)
+                                }
+                                placeholder={isReadOnly ? '-' : 'Nhập ghi chú...'}
+                                className="h-7 w-full rounded-md border border-transparent bg-transparent px-2 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] hover:border-[#E2E8F0] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 read-only:hover:border-transparent read-only:focus:border-transparent read-only:focus:ring-0"
+                              />
                             </td>
                             {!isReadOnly && (
                               <td className="px-2 py-1 text-center">
@@ -800,22 +852,22 @@ disabled={isReadOnly}
           </div>
 
           {/* Footer Summary Cards & Actions */}
-          <div className="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:gap-3 sm:px-6 sm:py-4">
+          <div className="flex shrink-0 flex-col gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 sm:flex-row sm:items-end sm:gap-3 sm:px-6 sm:py-3">
             {(!isReadOnly || note) && (
-              <label className="block text-[12px] font-medium text-[#334155]">
+              <label className="block min-w-0 flex-1 text-[11.5px] font-medium text-[#334155]">
                 Ghi chú
-                <textarea
-                  rows={2}
+                <input
+                  type="text"
                   value={note}
                   readOnly={isReadOnly}
-disabled={isReadOnly}
+                  disabled={isReadOnly}
                   onChange={(event) => setNote(event.target.value)}
                   placeholder="Nhập ghi chú phiếu bán hàng"
-                  className="mt-1 block w-full resize-none rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[13px] text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"
+                  className="mt-1 block h-9.5 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 text-[13px] font-normal text-[#0F172A] focus:border-[#3274B8] focus:outline-none focus:ring-2 focus:ring-[#3274B8]/15 read-only:bg-[#F8FAFC]"
                 />
               </label>
             )}
-            <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
+            <div className="flex shrink-0 items-center justify-end gap-2 sm:ml-auto sm:gap-2.5">
               {isReadOnly ? (
                 <button
                   type="button"
@@ -831,7 +883,7 @@ disabled={isReadOnly}
                     onClick={onClose}
                     className="h-9.5 flex-1 cursor-pointer rounded-lg border border-[#E2E8F0] bg-white px-4 text-[13px] font-medium text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:flex-initial sm:px-5"
                   >
-                    Hủy
+                    Đóng
                   </button>
                   <button
                     type="submit"
